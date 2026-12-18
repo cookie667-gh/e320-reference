@@ -133,6 +133,22 @@
     .missing { color: #9a2939; font-weight: 620; }
     .form-link .missing { color: #fdb0b6; }
     .reference { margin-top: .65rem; }
+    .condition-block {
+      --condition-color: #86551b;
+      border: 1px solid var(--line); border-left: 3px solid var(--condition-color);
+      border-radius: .53rem; background: #f9fafc; padding: .62rem;
+    }
+    .condition-block[data-kind="GRAY_OUT_IF"] { --condition-color: #435b80; }
+    .condition-block[data-kind="DISABLE_IF"] { --condition-color: #725182; }
+    .condition-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .55rem; }
+    .condition-header h3 { margin: 0; color: var(--condition-color); font-size: .89rem; }
+    .condition-expression { margin: .45rem 0; font-size: .83rem; }
+    .condition-expression ol { margin: .4rem 0; padding-left: 1.65rem; }
+    .condition-body { display: grid; gap: .5rem; margin-top: .35rem; padding-left: clamp(.2rem, 1.4vw, .65rem); }
+    .structure-issue { margin: .4rem 0; overflow-wrap: anywhere; font-size: .83rem; }
+    .unplaced { margin: .4rem 0; padding: .75rem; border: 1px dashed var(--line); border-radius: .45rem; }
+    .unplaced h2 { font-size: .95rem; margin: 0 0 .45rem; }
+    .unplaced .entry + .entry { margin-top: .55rem; }
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -244,6 +260,9 @@
     const languages = ["en-US", "fr-FR", "ja-JP", "ko-KR"];
     const startFormId = "0x0001";
     const nodesPerPage = 40;
+    const conditionNames = new Map([
+      ["SUPPRESS_IF", "SuppressIf"], ["GRAY_OUT_IF", "GrayOutIf"], ["DISABLE_IF", "DisableIf"]
+    ]);
     const knownOpcodeKinds = new Set([
       "FORM", "SUBTITLE", "TEXT", "ONE_OF", "NUMERIC", "ONE_OF_OPTION", "SUPPRESS_IF",
       "ACTION", "FORM_SET", "REF", "AND", "OR", "NOT", "GRAY_OUT_IF", "STRING",
@@ -340,8 +359,33 @@
 
       return {
         data, forms, formPositions, questions, statements, stores, nodes,
+        owners, hierarchy: indexHierarchy(data, nodes),
         inventory: { all, unknown, unassigned, unlisted, byForm: formInventory }
       };
+    }
+
+    function indexHierarchy(data, nodes) {
+      const positions = new Map();
+      const orderedIds = [...nodes.keys()];
+      const children = new Map();
+      const conditions = new Map();
+      const byForm = new Map();
+      function add(index, key, value) {
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(value);
+      }
+      for (const [position, node] of [...nodes.values()].entries()) {
+        positions.set(node.id, position);
+        if (node.kind !== "END") add(children, node.parent_id, node);
+      }
+      if (Array.isArray(data.conditions)) {
+        for (const condition of data.conditions) {
+          if (!isRecord(condition)) continue;
+          add(conditions, condition.node_id, condition);
+          add(byForm, condition.form_id, condition);
+        }
+      }
+      return { positions, orderedIds, children, conditions, byForm, hasConditions: Array.isArray(data.conditions) };
     }
 
     function indexOwners(nodes, formNodes) {
@@ -484,6 +528,184 @@
       return details;
     }
 
+    const sameIds = (left, right) => Array.isArray(left) &&
+      left.length === right.length && left.every((id, index) => id === right[index]);
+
+    function scopeEnd(node) {
+      const end = model.nodes.get(node.end_id);
+      const positions = model.hierarchy.positions;
+      return node.opens_scope && end?.kind === "END" && end.closes_id === node.id &&
+        end.parent_id === node.parent_id && positions.get(end.id) > positions.get(node.id) ? end : null;
+    }
+
+    function structureIssue(message) {
+      return element("p", message, "structure-issue missing");
+    }
+
+    function renderOperand(instruction, id) {
+      const raw = model.nodes.get(id);
+      const row = element("li");
+      if (!raw || instruction?.node_id !== id || instruction.op !== raw.kind) {
+        row.append(structureIssue(`Ausdrucksknoten ${id} fehlt oder widerspricht dem IFR-Opcode.`));
+        if (raw) row.append(rawDetails(raw));
+        return row;
+      }
+      row.append(element("code", instruction.op));
+      if (instruction.op === "QUESTION_REF1") {
+        const question = model.questions.get(instruction.question_id);
+        const form = question && model.forms.get(question.form_id);
+        if (form && form.id === model.owners.get(question.node_id)) {
+          row.append(" ", element("code", `${question.id} · Formular ${form.id}`), " ", localized(question.prompt_token));
+        } else {
+          row.append(structureIssue(`Frage ${instruction.question_id ?? "ohne ID"} fehlt oder ist nicht eindeutig zugeordnet.`));
+        }
+      } else if (instruction.operand) {
+        row.append(" ", element("code", `${displayValue(instruction.operand.hex)} · ${instruction.operand.type}`));
+      } else if (instruction.permission_guid) {
+        row.append(" ", element("code", instruction.permission_guid));
+      }
+      return row;
+    }
+
+    function renderExpression(expression, expectedIds) {
+      const details = element("details", undefined, "condition-expression");
+      details.append(element("summary", "Ausdruck · IFR/Postfix"));
+      const ids = Array.isArray(expression?.instruction_ids) ? expression.instruction_ids : [];
+      if (!ids.length || !sameIds(ids, expectedIds)) {
+        details.append(structureIssue("Die Ausdrucksreferenzen stimmen nicht mit dem IFR-Scope überein."));
+        details.open = true;
+      }
+      const instructions = expression?.instructions;
+      if (expression?.encoding !== "postfix" || !Array.isArray(instructions)) {
+        details.append(structureIssue("Ausdruck nur als IFR-Rohdaten verfügbar."));
+        for (const id of new Set([...expectedIds, ...ids])) {
+          const node = model.nodes.get(id);
+          details.append(node ? rawDetails(node) : structureIssue(`Ausdrucksknoten ${id} fehlt.`));
+        }
+      } else {
+        if (instructions.length !== ids.length) {
+          details.append(structureIssue("Die Anzahl dekodierter Anweisungen weicht von den Opcode-Referenzen ab."));
+          details.open = true;
+        }
+        const list = element("ol");
+        list.append(...ids.map((id, index) => renderOperand(instructions[index], id)));
+        details.append(list);
+        if (list.querySelector(".structure-issue")) details.open = true;
+      }
+      return details;
+    }
+
+    function renderFormStructure(form) {
+      const { byForm, children, conditions, hasConditions, positions, orderedIds } = model.hierarchy;
+      const root = model.nodes.get(form.node_id);
+      const structure = document.createDocumentFragment();
+      const placed = new Set();
+      const diagnosed = new Set();
+      const listed = new Map();
+      for (const id of form.statement_ids) {
+        const entry = model.questions.get(id) || model.statements.get(id);
+        const nodeId = entry?.node_id ?? id;
+        if (!listed.has(nodeId)) listed.set(nodeId, []);
+        listed.get(nodeId).push(id);
+      }
+      const walk = [];
+      const pushChildren = (nodes, target, ancestors, start, limit) => {
+        for (let index = nodes.length - 1; index >= 0; index--) {
+          walk.push({ node: nodes[index], target, ancestors, start, limit });
+        }
+      };
+      const end = root?.kind === "FORM" && scopeEnd(root);
+      if (end) pushChildren(children.get(root.id) || [], structure, [], positions.get(root.id), positions.get(end.id));
+      else structure.append(structureIssue(`Formular-Scope ${form.node_id} fehlt oder hat kein passendes END.`));
+      if (!hasConditions) structure.append(structureIssue("Die Liste der Bedingungsreferenzen fehlt."));
+
+      while (walk.length) {
+        const { node, target, ancestors, start, limit } = walk.pop();
+        const position = positions.get(node.id);
+        const endNode = node.opens_scope ? scopeEnd(node) : null;
+        if (position <= start || position >= limit ||
+            (node.opens_scope && (!endNode || positions.get(endNode.id) >= limit))) {
+          target.append(structureIssue(`Scope ${node.id} liegt außerhalb seiner Grenzen oder hat kein passendes END.`));
+          diagnosed.add(node.id);
+          continue;
+        }
+        const matches = conditions.get(node.id) || [];
+        if (conditionNames.has(node.kind) || matches.length) {
+          diagnosed.add(node.id);
+          const condition = matches[0];
+          const block = element("section", undefined, "condition-block");
+          block.dataset.conditionId = node.id;
+          block.dataset.kind = node.kind;
+          const heading = element("div", undefined, "condition-header");
+          heading.append(element("h3", conditionNames.get(node.kind) || node.kind), element("code", node.pe_offset || node.id));
+          block.append(heading);
+          target.append(block);
+          if (!conditionNames.has(node.kind) || matches.length !== 1 || condition.kind !== node.kind || condition.id !== node.id ||
+              condition.form_id !== form.id || !sameIds(condition.condition_ids, ancestors) || !endNode) {
+            block.append(structureIssue(`Bedingungsreferenz ${node.id} fehlt, ist mehrdeutig oder widerspricht dem IFR-Scope.`));
+            continue;
+          }
+          const direct = children.get(node.id) || [];
+          const [expressionRoot, ...body] = direct;
+          const expressionEnd = expressionRoot?.opens_scope ? scopeEnd(expressionRoot) : null;
+          const first = positions.get(expressionRoot?.id);
+          const stop = expressionEnd ? positions.get(expressionEnd.id) : first + 1;
+          const expected = expressionRoot ? orderedIds.slice(first, stop) : [];
+          block.append(renderExpression(condition.expression, expected));
+          const declaredBody = condition.body_node_ids;
+          if (!expressionRoot || first <= position || (expressionRoot.opens_scope && !expressionEnd) ||
+              stop > positions.get(endNode.id) || body.some(child => positions.get(child.id) <= stop - 1) ||
+              !sameIds(declaredBody, body.map(child => child.id))) {
+            const ids = Array.isArray(declaredBody) ? declaredBody.join(", ") : "fehlt";
+            block.append(structureIssue(`Bedingungskörper ${node.id} widerspricht dem IFR-Scope (body_node_ids: ${ids}).`));
+            if (Array.isArray(declaredBody)) {
+              for (const id of new Set(declaredBody)) {
+                const child = model.nodes.get(id);
+                if (!child) block.append(structureIssue(`Kindknoten ${id} fehlt.`));
+                else if (child.parent_id !== node.id) {
+                  block.append(structureIssue(`Kindknoten ${id} hat einen anderen Eltern-Scope.`));
+                }
+              }
+            }
+            continue;
+          }
+          block.append(element("div", "Bedingungskörper", "subtle"));
+          const content = element("div", undefined, "condition-body");
+          block.append(content);
+          pushChildren(body, content, [...ancestors, node.id], position, positions.get(endNode.id));
+          continue;
+        }
+        const ids = listed.get(node.id);
+        if (ids?.length === 1) {
+          const [id] = ids;
+          const item = model.questions.get(id) || model.statements.get(id);
+          if (item && (item.form_id !== form.id || !sameIds(item.condition_ids, ancestors))) {
+            target.append(structureIssue(`Zuordnung von ${id} zu Formular oder Bedingungen widerspricht dem IFR-Scope.`));
+            continue;
+          }
+          target.append(renderEntry(id));
+          placed.add(id);
+        } else if (ids?.length) {
+          target.append(structureIssue(`Mehrdeutige Zuordnung für ${node.id} (${ids.join(", ")}).`));
+        } else {
+          target.append(rawDetails(node));
+        }
+      }
+
+      for (const condition of byForm.get(form.id) || []) {
+        if (!diagnosed.has(condition.node_id)) {
+          structure.append(structureIssue(`Bedingung ${condition.node_id ?? condition.id ?? "ohne ID"} ist im Formular-Scope nicht zugeordnet.`));
+        }
+      }
+      const unplaced = form.statement_ids.filter(id => !placed.has(id));
+      if (unplaced.length) {
+        const section = element("section", undefined, "unplaced");
+        section.append(element("h2", "Einträge ohne eindeutigen IFR-Scope"), ...unplaced.map(renderEntry));
+        structure.append(section);
+      }
+      return structure;
+    }
+
     function renderInventory() {
       if (!model || !ui.inventory.open) return;
       const filter = ui["inventory-filter"].value;
@@ -522,7 +744,7 @@
       ui["form-summary"].textContent = counts.join(" · ");
       ui.previous.disabled = activeIndex === 0;
       ui.next.disabled = activeIndex === model.data.forms.length - 1;
-      ui.entries.replaceChildren(...form.statement_ids.map(renderEntry));
+      ui.entries.replaceChildren(renderFormStructure(form));
       renderNavigation();
       renderInventory();
     }

@@ -1,0 +1,16 @@
+# E320 Reference
+
+Zentrale, versionierte Referenzablage für technische Informationen und Analysen zum Lenovo ThinkPad Edge E320 (Typ 129883G).
+
+## Struktur
+
+- `general/` – allgemeine System- und Hardwaredaten
+- `bios/` – BIOS, Firmware, Whitelist und Recovery
+- `uefi/` – UEFI, HII, IFR und erweiterte Setup-Formulare
+
+## Umgang mit Dateien
+
+- Nur nicht vertrauliche Informationen in diesem öffentlichen Repository ablegen.
+- Originaldateien und Analyseergebnisse klar unterscheiden.
+- Bei abgeleiteten JSON-Dateien Herkunft, Erstellungsdatum und Prüfsummen dokumentieren.
+- Keine Firmware-Schreibversuche oder Änderungen am Gerät aus diesem Repository ableiten, ohne den jeweiligen Sicherheits- und Recovery-Status gesondert zu prüfen.

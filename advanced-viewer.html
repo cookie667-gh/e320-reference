@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>ThinkPad E320 · IFR-Viewer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #171f2b;
+      --muted: #566377;
+      --line: #dce1e8;
+      --paper: #fff;
+      --background: #f3f5f8;
+      --nav: #182332;
+      --nav-muted: #b6c4d6;
+      --accent: #aa2c3b;
+      --focus: #2672bd;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--background); }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .48; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    code, .code { font: .85rem var(--mono); overflow-wrap: anywhere; }
+    .masthead { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .masthead-inner {
+      max-width: 90rem; margin: auto; padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      display: flex; align-items: center; gap: .75rem; min-height: 4.65rem; flex-wrap: wrap;
+    }
+    .wordmark { display: flex; align-items: center; gap: .75rem; margin-right: auto; }
+    .mark { width: .45rem; height: 2rem; background: var(--accent); border-radius: .2rem; }
+    .wordmark strong, .wordmark span { display: block; }
+    .wordmark strong { font-size: 1rem; letter-spacing: -.025em; }
+    .wordmark div > span { color: var(--muted); font-size: .79rem; }
+    .file-name {
+      color: var(--muted); font-size: .83rem; max-width: 24rem; overflow-wrap: anywhere;
+    }
+    .button {
+      display: inline-flex; align-items: center; gap: .4rem; justify-content: center;
+      padding: .58rem .82rem; border: 1px solid var(--line); border-radius: .42rem;
+      background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650;
+    }
+    .button:hover:not(:disabled) { background: #e9edf3; }
+    .primary { color: white; background: var(--accent); border-color: var(--accent); }
+    .primary:hover:not(:disabled) { background: #8d2231; }
+    .layout {
+      max-width: 90rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem);
+      display: grid; grid-template-columns: minmax(15rem, 18.5rem) minmax(0, 1fr);
+      align-items: start; gap: clamp(1rem, 3vw, 2.5rem);
+    }
+    #sidebar { background: var(--nav); color: white; border-radius: .7rem; overflow: hidden; }
+    .nav-header { padding: 1.15rem 1.15rem .95rem; border-bottom: 1px solid #354354; }
+    .nav-header h2 { font-size: 1rem; margin: 0; }
+    .nav-empty, .nav-count { margin: 0; color: var(--nav-muted); font-size: .82rem; }
+    .nav-empty { padding: 1rem 1.15rem 1.25rem; }
+    #form-list { margin: 0; padding: .38rem .45rem .5rem; list-style: none; max-height: 68vh; overflow: auto; }
+    .form-link {
+      width: 100%; padding: .61rem .64rem; text-align: left; background: transparent;
+      color: var(--nav-muted); border: 0; border-left: 3px solid transparent; border-radius: .3rem;
+      display: grid; grid-template-columns: 3.9rem minmax(0, 1fr); gap: .4rem;
+      align-items: baseline; font-size: .84rem; line-height: 1.3;
+    }
+    .form-link:hover { background: #263547; color: white; }
+    .form-link:focus-visible { outline-offset: -3px; outline-color: #9fc9f7; }
+    .form-link[aria-current] { color: white; background: #304054; border-left-color: #f47e87; }
+    .form-link .code { font-size: .73rem; }
+    .form-link span:last-child { overflow-wrap: anywhere; }
+    main { min-width: 0; }
+    .empty, .error {
+      padding: clamp(1.35rem, 4vw, 2.6rem); background: var(--paper);
+      border: 1px solid var(--line); border-radius: .7rem;
+    }
+    .empty { border-top: 3px solid var(--accent); }
+    .empty h1 { margin-top: 0; }
+    .empty p, .error p { color: var(--muted); margin: .55rem 0 0; line-height: 1.55; }
+    .error { border-color: #d699a1; }
+    .error h2 { margin: 0; font-size: 1.2rem; color: #962737; }
+    .error p { overflow-wrap: anywhere; }
+    .toolbar, .inventory-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap;
+    }
+    .toolbar { padding: .05rem 0 .92rem; }
+    .toolbar label, .inventory-controls label {
+      font-size: .81rem; font-weight: 650; display: inline-flex; align-items: center; gap: .5rem;
+    }
+    select {
+      color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+      padding: .5rem .65rem; border-radius: .42rem; max-width: 100%; font-size: .85rem;
+    }
+    .button-group { display: inline-flex; gap: .4rem; }
+    .form-head {
+      background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent);
+      border-radius: .66rem; padding: clamp(1rem, 3vw, 1.6rem);
+    }
+    .identity { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; }
+    .chip {
+      display: inline-block; padding: .24rem .43rem; border-radius: .27rem;
+      background: #e9eef5; color: #34445c; font: .76rem var(--mono);
+    }
+    .position, .subtle { color: var(--muted); font-size: .83rem; }
+    h1 { font-size: clamp(1.7rem, 3.4vw, 2.55rem); line-height: 1.11; letter-spacing: -.045em; overflow-wrap: anywhere; }
+    #form-title { margin: .66rem 0 .56rem; }
+    #form-summary { margin: 0; color: var(--muted); font-size: .9rem; }
+    .notice { margin: .85rem 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+    details.inventory {
+      margin: .7rem 0 1.15rem; background: var(--paper);
+      border: 1px solid var(--line); border-radius: .5rem;
+    }
+    summary { cursor: pointer; }
+    .inventory > summary { padding: .7rem .85rem; font-size: .85rem; font-weight: 650; }
+    .inventory-inner { padding: .7rem .85rem .85rem; border-top: 1px solid var(--line); }
+    .inventory-controls { justify-content: start; }
+    .inventory-results { display: grid; gap: .34rem; margin-top: .65rem; }
+    .inventory-row { padding: .36rem .45rem; border: 1px solid var(--line); border-radius: .3rem; }
+    .inventory-row summary { font-size: .77rem; overflow-wrap: anywhere; }
+    pre { font: .76rem/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    #entries { display: grid; gap: .57rem; }
+    .entry { background: var(--paper); border: 1px solid var(--line); border-radius: .53rem; padding: .87rem 1rem; }
+    .entry-top { display: flex; gap: .45rem .85rem; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+    .entry h3 { margin: 0; font-size: .99rem; font-weight: 670; overflow-wrap: anywhere; }
+    .entry-meta { display: flex; align-items: baseline; gap: .5rem; color: var(--muted); }
+    .help, .secondary-text { margin: .33rem 0 0; color: var(--muted); font-size: .87rem; line-height: 1.48; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .facts { margin: .65rem 0 0; font-size: .8rem; display: grid; grid-template-columns: auto minmax(0,1fr); gap: .27rem .8rem; }
+    .facts dt { color: var(--muted); }
+    .facts dd { margin: 0; overflow-wrap: anywhere; }
+    .facts .current-value { font-weight: 620; }
+    .missing { color: #9a2939; font-weight: 620; }
+    .form-link .missing { color: #fdb0b6; }
+    .reference { margin-top: .65rem; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    @media (min-width: 48.01rem) {
+      #sidebar { position: sticky; top: .8rem; }
+    }
+    @media (max-width: 48rem) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      #form-list { max-height: 14rem; }
+      .nav-header { padding: .75rem .95rem; }
+      .file-name { order: 4; width: 100%; max-width: none; }
+    }
+    @media (max-width: 24rem) {
+      .toolbar, .inventory-controls { align-items: start; }
+      .facts { grid-template-columns: minmax(0,1fr); gap: .14rem; }
+      .facts dd + dt { margin-top: .35rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="wordmark">
+        <span class="mark" aria-hidden="true"></span>
+        <div><strong>ThinkPad E320</strong><span>IFR-Viewer</span></div>
+      </div>
+      <span class="file-name" id="file-name" hidden></span>
+      <input id="file-input" type="file" accept=".json,application/json" aria-label="Lokalen IFR-JSON-Datensatz auswählen" hidden>
+      <button class="button primary" id="open-file" type="button">JSON-Datei öffnen</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" aria-labelledby="nav-title">
+      <div class="nav-header">
+        <h2 id="nav-title">Formulare</h2>
+        <p id="nav-count" class="nav-count" hidden></p>
+      </div>
+      <p class="nav-empty" id="nav-empty">Noch kein Datensatz geladen.</p>
+      <ol id="form-list" hidden></ol>
+    </nav>
+
+    <main>
+      <section id="empty-view" class="empty">
+        <h1>Advanced-BIOS-Formulare</h1>
+        <p>Lade <code>advanced-viewer-v1.json</code> von deinem Gerät. Der Viewer zeigt Formulare, Hilfetexte und Speicherzuordnungen lokal im Browser an.</p>
+      </section>
+      <section id="load-error" class="error" role="alert" hidden>
+        <h2>Datensatz konnte nicht geladen werden</h2>
+        <p id="error-message"></p>
+      </section>
+      <p id="load-status" class="sr-only" role="status"></p>
+
+      <section id="workspace-view" aria-labelledby="form-title" hidden>
+        <div class="toolbar">
+          <label for="language">Sprache
+            <select id="language">
+              <option value="en-US" lang="en-US">English · en-US</option>
+              <option value="fr-FR" lang="fr-FR">Français · fr-FR</option>
+              <option value="ja-JP" lang="ja-JP">日本語 · ja-JP</option>
+              <option value="ko-KR" lang="ko-KR">한국어 · ko-KR</option>
+            </select>
+          </label>
+          <div class="button-group" aria-label="Formularnavigation">
+            <button type="button" class="button" id="previous">← Zurück</button>
+            <button type="button" class="button" id="next">Weiter →</button>
+          </div>
+        </div>
+
+        <header class="form-head">
+          <div class="identity"><code class="chip" id="form-id"></code><span class="position" id="form-position"></span></div>
+          <h1 id="form-title" tabindex="-1"></h1>
+          <p id="form-summary"></p>
+        </header>
+        <p class="notice">Statische IFR-Ansicht. Bedingungen werden nicht ausgewertet.</p>
+
+        <details class="inventory" id="inventory">
+          <summary>IFR-Knoteninventar</summary>
+          <div class="inventory-inner">
+            <div class="inventory-controls">
+              <label for="inventory-filter">Auswahl
+                <select id="inventory-filter">
+                  <option value="form">Aktuelles Formular</option>
+                  <option value="all">Alle IFR-Knoten</option>
+                  <option value="unknown">Unbekannte Knoten</option>
+                  <option value="unassigned">Knoten ohne Formular</option>
+                  <option value="unlisted">Einträge ohne Navigationszuordnung</option>
+                </select>
+              </label>
+              <div class="button-group">
+                <button type="button" class="button" id="inventory-prev" aria-label="Vorherige Knotenseite">←</button>
+                <button type="button" class="button" id="inventory-next" aria-label="Nächste Knotenseite">→</button>
+              </div>
+              <span class="subtle" id="inventory-count" aria-live="polite"></span>
+            </div>
+            <div id="inventory-results" class="inventory-results"></div>
+          </div>
+        </details>
+
+        <div id="entries" aria-label="Fragen und Statements"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    const languages = ["en-US", "fr-FR", "ja-JP", "ko-KR"];
+    const startFormId = "0x0001";
+    const nodesPerPage = 40;
+    const knownOpcodeKinds = new Set([
+      "FORM", "SUBTITLE", "TEXT", "ONE_OF", "NUMERIC", "ONE_OF_OPTION", "SUPPRESS_IF",
+      "ACTION", "FORM_SET", "REF", "AND", "OR", "NOT", "GRAY_OUT_IF", "STRING",
+      "DISABLE_IF", "VARSTORE", "VARSTORE_EFI", "END", "EQUAL", "NOT_EQUAL", "LESS_THAN",
+      "QUESTION_REF1", "UINT64", "DEFAULT", "DEFAULTSTORE", "GUID", "SECURITY"
+    ]);
+    const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(node => [node.id, node]));
+    const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isId = value => typeof value === "string" && value.trim().length > 0;
+    const isToken = value => value === null || (typeof value === "string" && /^0x[0-9A-F]{4}$/.test(value));
+
+    let model = null;
+    let activeIndex = 0;
+    let inventoryPage = 0;
+    let loadRequest = 0;
+
+    function require(valid, message) {
+      if (!valid) throw new Error(message);
+    }
+
+    function indexRecords(data, key) {
+      require(Array.isArray(data[key]), `Die Liste „${key}“ fehlt oder ist ungültig.`);
+      const index = new Map();
+      for (const item of data[key]) {
+        require(isRecord(item) && isId(item.id), `Ungültiger Eintrag in „${key}“.`);
+        require(!index.has(item.id), `Doppelte ID „${item.id}“ in „${key}“.`);
+        index.set(item.id, item);
+      }
+      return index;
+    }
+
+    function indexDataset(data) {
+      require(isRecord(data) && data.schema === "e320.advanced.ifr",
+        "Unbekanntes Schema. Erwartet wird e320.advanced.ifr.");
+      require(data.schema_version === 1,
+        `Nicht unterstützte Schema-Version (${displayValue(data.schema_version)}). Erwartet wird Version 1.`);
+      require(isRecord(data.formset) && data.formset.start_form_id === startFormId,
+        "Der Datensatz nennt 0x0001 nicht als Startformular.");
+      require(isRecord(data.strings), "Die Sprachpakete fehlen.");
+      for (const language of languages) {
+        const table = data.strings[language];
+        require(isRecord(table) && Object.values(table).every(value => typeof value === "string"),
+          `Das Sprachpaket ${language} fehlt oder ist ungültig.`);
+      }
+
+      const forms = indexRecords(data, "forms");
+      const questions = indexRecords(data, "questions");
+      const statements = indexRecords(data, "statements");
+      const stores = indexRecords(data, "varstores");
+      const nodes = indexRecords(data, "ifr_nodes");
+      require(forms.has(startFormId), "Das Startformular 0x0001 fehlt.");
+
+      const formPositions = new Map();
+      const formNodes = new Map();
+      const referenced = new Set();
+      for (const [position, form] of data.forms.entries()) {
+        require(isId(form.node_id) && isToken(form.title_token) &&
+          Array.isArray(form.statement_ids) && form.statement_ids.every(isId),
+          `Ungültige Formularstruktur bei ${form.id}.`);
+        require(!formNodes.has(form.node_id), `Doppelt zugeordneter Formular-Knoten ${form.node_id}.`);
+        formPositions.set(form.id, position);
+        formNodes.set(form.node_id, form.id);
+        for (const id of form.statement_ids) referenced.add(id);
+      }
+
+      for (const item of [...questions.values(), ...statements.values()]) {
+        require(isId(item.kind) && isToken(item.prompt_token) && isToken(item.help_token) &&
+          (!owns(item, "secondary_text_token") || isToken(item.secondary_text_token)),
+          `Ungültige Frage oder Textanweisung bei ${item.id}.`);
+      }
+      for (const item of questions.values()) {
+        require(!statements.has(item.id), `Frage und Textanweisung teilen sich die ID ${item.id}.`);
+        require(owns(item, "current_value") &&
+          (item.storage === null || (isRecord(item.storage) && isId(item.storage.varstore_id))),
+          `Ungültige Wert- oder Speicherangabe bei ${item.id}.`);
+      }
+      for (const node of nodes.values()) {
+        require(isId(node.kind), `Fehlender Opcode-Typ bei ${node.id}.`);
+      }
+
+      const owners = indexOwners(nodes, formNodes);
+      const formInventory = new Map(data.forms.map(form => [form.id, []]));
+      const all = [...nodes.values()];
+      const unknown = [];
+      const unassigned = [];
+      for (const node of all) {
+        const formId = owners.get(node.id);
+        if (formId) formInventory.get(formId).push(node);
+        else unassigned.push(node);
+        if (!knownOpcodeKinds.has(node.kind)) unknown.push(node);
+      }
+      const unlisted = [...questions.values(), ...statements.values()].filter(item => !referenced.has(item.id));
+
+      return {
+        data, forms, formPositions, questions, statements, stores, nodes,
+        inventory: { all, unknown, unassigned, unlisted, byForm: formInventory }
+      };
+    }
+
+    function indexOwners(nodes, formNodes) {
+      const owners = new Map(formNodes);
+      for (const node of nodes.values()) {
+        let id = node.id;
+        const path = new Set();
+        while (id && !owners.has(id) && !path.has(id) && nodes.has(id)) {
+          path.add(id);
+          const current = nodes.get(id);
+          id = (current.kind === "END" && current.closes_id) || current.parent_id;
+        }
+        const formId = owners.get(id) || null;
+        for (const visited of path) owners.set(visited, formId);
+      }
+      return owners;
+    }
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function displayValue(value) {
+      if (value === undefined) return "fehlt";
+      return typeof value === "string" ? value : JSON.stringify(value);
+    }
+
+    function localized(token) {
+      if (token === null) return element("span", "Kein Text-Token", "subtle");
+      const locale = ui.language.value;
+      const table = model.data.strings[locale];
+      if (!owns(table, token)) return element("span", `Übersetzung fehlt (Token ${token})`, "missing");
+      if (table[token] === "") return element("span", `Leerer Text (Token ${token})`, "subtle");
+      const text = element("span", table[token]);
+      text.lang = locale;
+      return text;
+    }
+
+    function renderNavigation() {
+      const scrollTop = ui["form-list"].scrollTop;
+      const items = model.data.forms.map((form, index) => {
+        const item = element("li");
+        const button = element("button", undefined, "form-link");
+        button.type = "button";
+        button.dataset.formId = form.id;
+        if (index === activeIndex) button.setAttribute("aria-current", "page");
+        button.append(element("span", form.id, "code"), localized(form.title_token));
+        button.addEventListener("click", () => selectForm(index, true));
+        item.append(button);
+        return item;
+      });
+      ui["form-list"].replaceChildren(...items);
+      ui["form-list"].scrollTop = scrollTop;
+    }
+
+    function keepActiveFormVisible() {
+      const list = ui["form-list"];
+      const active = list.querySelector('[aria-current="page"]');
+      const listBounds = list.getBoundingClientRect();
+      const activeBounds = active.getBoundingClientRect();
+      if (activeBounds.top < listBounds.top) list.scrollTop -= listBounds.top - activeBounds.top;
+      if (activeBounds.bottom > listBounds.bottom) list.scrollTop += activeBounds.bottom - listBounds.bottom;
+    }
+
+    function renderEntry(id) {
+      const question = model.questions.get(id);
+      const item = question || model.statements.get(id);
+      const card = element("article", undefined, "entry");
+      card.dataset.statementId = id;
+      if (!item) {
+        const raw = model.nodes.get(id);
+        card.append(element("h3", raw ? `IFR-Knoten ${raw.kind}` : "Nicht zugeordnete Referenz"),
+          element("p", id, "code"));
+        if (raw) card.append(rawDetails(raw));
+        return card;
+      }
+
+      const header = element("div", undefined, "entry-top");
+      const title = element("h3");
+      title.append(localized(item.prompt_token));
+      const meta = element("div", undefined, "entry-meta");
+      meta.append(element("code", id), element("span", item.kind, "chip"));
+      header.append(title, meta);
+      card.append(header);
+      if (question || item.help_token !== null) {
+        const help = element("p", undefined, "help");
+        help.append(element("strong", "Hilfe "), localized(item.help_token));
+        card.append(help);
+      }
+      if (item.secondary_text_token) {
+        const text = element("p", undefined, "secondary-text");
+        text.append(localized(item.secondary_text_token));
+        card.append(text);
+      }
+
+      if (question) {
+        const facts = element("dl", undefined, "facts");
+        const stored = question.storage;
+        let storageText = "Kein VarStore";
+        if (stored) {
+          const store = model.stores.get(stored.varstore_id);
+          const parts = [`VarStore ${stored.varstore_id}`];
+          if (store) parts.push(store.name || store.kind || "Name unbekannt", store.guid);
+          else parts.push("Nicht zugeordnet");
+          if (stored.byte_offset) parts.push(`Byteoffset ${stored.byte_offset}`);
+          if (stored.variable_name_token) parts.push(`Variablenname-Token ${stored.variable_name_token}`);
+          storageText = parts.filter(Boolean).join(" · ");
+        }
+        facts.append(
+          element("dt", "Speicher"), element("dd", storageText, "storage-value"),
+          element("dt", "Aktueller Wert"), element("dd",
+            question.current_value === null ? "Gerätewert nicht erfasst" : displayValue(question.current_value),
+            "current-value")
+        );
+        card.append(facts);
+      }
+
+      if (question && isId(question.target_form_id)) {
+        const target = model.forms.get(question.target_form_id);
+        if (target) {
+          const button = element("button", `Zu Formular ${target.id} →`, "button reference");
+          button.type = "button";
+          button.addEventListener("click", () => selectForm(model.formPositions.get(target.id), true));
+          card.append(button);
+        } else {
+          card.append(element("p", `Formularziel ${question.target_form_id} nicht zugeordnet`, "missing"));
+        }
+      }
+      return card;
+    }
+
+    function rawDetails(item) {
+      const details = element("details", undefined, "inventory-row");
+      details.dataset.nodeId = item.id;
+      const label = [item.id, item.kind, item.opcode].filter(Boolean).join(" · ");
+      details.append(element("summary", label), element("pre", JSON.stringify(item, null, 2)));
+      return details;
+    }
+
+    function renderInventory() {
+      if (!model || !ui.inventory.open) return;
+      const filter = ui["inventory-filter"].value;
+      const list = filter === "form"
+        ? model.inventory.byForm.get(model.data.forms[activeIndex].id)
+        : model.inventory[filter];
+      const start = inventoryPage * nodesPerPage;
+      const page = list.slice(start, start + nodesPerPage);
+      ui["inventory-count"].textContent = list.length
+        ? `${start + 1}–${start + page.length} von ${list.length}` : "0 Einträge";
+      ui["inventory-prev"].disabled = inventoryPage === 0;
+      ui["inventory-next"].disabled = start + page.length >= list.length;
+      ui["inventory-results"].replaceChildren(...page.map(rawDetails));
+    }
+
+    function selectForm(index, focusTitle = false) {
+      if (index < 0 || index >= model.data.forms.length) return;
+      activeIndex = index;
+      inventoryPage = 0;
+      renderForm();
+      keepActiveFormVisible();
+      if (focusTitle) ui["form-title"].focus();
+    }
+
+    function renderForm() {
+      const form = model.data.forms[activeIndex];
+      ui["form-id"].textContent = form.id;
+      ui["form-position"].textContent = `Formular ${activeIndex + 1} von ${model.data.forms.length}`;
+      ui["form-title"].replaceChildren(localized(form.title_token));
+      const questionCount = form.statement_ids.filter(id => model.questions.has(id)).length;
+      const statementCount = form.statement_ids.filter(id => model.statements.has(id)).length;
+      const unassignedCount = form.statement_ids.length - questionCount - statementCount;
+      const counts = [`${questionCount} ${questionCount === 1 ? "Frage" : "Fragen"}`,
+        `${statementCount} ${statementCount === 1 ? "Textanweisung" : "Textanweisungen"}`];
+      if (unassignedCount) counts.push(`${unassignedCount} weitere Einträge`);
+      ui["form-summary"].textContent = counts.join(" · ");
+      ui.previous.disabled = activeIndex === 0;
+      ui.next.disabled = activeIndex === model.data.forms.length - 1;
+      ui.entries.replaceChildren(...form.statement_ids.map(renderEntry));
+      renderNavigation();
+      renderInventory();
+    }
+
+    async function showFile(file) {
+      const request = ++loadRequest;
+      model = null;
+      ui["workspace-view"].hidden = true;
+      ui["form-list"].replaceChildren();
+      ui.entries.replaceChildren();
+      ui["inventory-results"].replaceChildren();
+      ui["form-list"].hidden = true;
+      ui["nav-count"].hidden = true;
+      ui["nav-empty"].hidden = false;
+      ui["empty-view"].hidden = true;
+      ui["load-error"].hidden = true;
+      ui["file-name"].textContent = file.name;
+      ui["file-name"].hidden = false;
+      ui["load-status"].textContent = "Datensatz wird gelesen.";
+
+      try {
+        const text = await file.text();
+        if (request !== loadRequest) return;
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+          throw new Error("Die Datei enthält kein gültiges JSON.");
+        }
+        model = indexDataset(data);
+        ui["nav-count"].textContent = `${model.data.forms.length} Forms · Schema v1`;
+        ui["nav-count"].hidden = false;
+        ui["nav-empty"].hidden = true;
+        ui["form-list"].hidden = false;
+        ui["workspace-view"].hidden = false;
+        ui.inventory.open = false;
+        ui["inventory-filter"].value = "form";
+        selectForm(model.formPositions.get(startFormId));
+        ui["load-status"].textContent = `${model.data.forms.length} Formulare geladen.`;
+      } catch (error) {
+        if (request !== loadRequest) return;
+        model = null;
+        ui["workspace-view"].hidden = true;
+        ui["form-list"].hidden = true;
+        ui["nav-count"].hidden = true;
+        ui["nav-empty"].hidden = false;
+        ui["error-message"].textContent = error.message || "Die Datei konnte nicht gelesen werden.";
+        ui["load-error"].hidden = false;
+        ui["load-status"].textContent = "";
+      }
+    }
+
+    ui["open-file"].addEventListener("click", () => ui["file-input"].click());
+    ui["file-input"].addEventListener("change", event => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (file) showFile(file);
+    });
+    ui.language.addEventListener("change", () => { if (model) renderForm(); });
+    ui.previous.addEventListener("click", () => selectForm(activeIndex - 1));
+    ui.next.addEventListener("click", () => selectForm(activeIndex + 1));
+    ui.inventory.addEventListener("toggle", renderInventory);
+    ui["inventory-filter"].addEventListener("change", () => {
+      inventoryPage = 0;
+      renderInventory();
+    });
+    ui["inventory-prev"].addEventListener("click", () => {
+      inventoryPage -= 1;
+      renderInventory();
+    });
+    ui["inventory-next"].addEventListener("click", () => {
+      inventoryPage += 1;
+      renderInventory();
+    });
+  </script>
+</body>
+</html>

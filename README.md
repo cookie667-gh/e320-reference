@@ -8,9 +8,11 @@ Zentrale, versionierte Referenzablage für technische Informationen und Analysen
 - `bios/` – BIOS, Firmware, Whitelist und Recovery
 - `uefi/` – UEFI, HII, IFR und erweiterte Setup-Formulare
 - [`efi/`](efi/README.md) – E320 EFI Inspector, Build und Offline-Auswertung
+- [`artifacts/`](artifacts/) – exportierte Ergebnisanhänge und Prüfsummen
 
 ## Umgang mit Dateien
 
+- Ergebnisanhänge direkt unter `artifacts/<arbeitspaket>/<version>/` im Repository ablegen und im jeweiligen Arbeitsbranch mitführen. Für Downloadpakete `SHA256SUMS.txt` beilegen.
 - Nur nicht vertrauliche Informationen in diesem öffentlichen Repository ablegen.
 - Originaldateien und Analyseergebnisse klar unterscheiden.
 - Bei abgeleiteten JSON-Dateien Herkunft, Erstellungsdatum und Prüfsummen dokumentieren.

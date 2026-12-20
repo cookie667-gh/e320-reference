@@ -7,6 +7,8 @@ Native x64-UEFI-Diagnoseanwendung für das ThinkPad Edge E320. Der erste Build e
 | `E320Inspector.efi` | Passives Geräteprofil. HII-Handle-Inventur und Config-Access-Präsenz. Der Code für den Paketexport ist in diesem Build nicht enthalten. |
 | `E320Inspector-OVMF.efi` | Virtuelles Exportprofil. Prüft den TCG-Hypervisor und einen bekannten OVMF-Herstellerstring vor der Laufzeitdiagnose. Ausschließlich für virtuelle Tests vorgesehen. |
 
+Die [passive HII-Inventur in v0.2](HII-INVENTORY.md) dokumentiert Pakettypen, bestätigte EFI-Handle-Zuordnungen und veröffentlichte Datenquellen im JSON-Bericht.
+
 ## Build
 
 Verwendet wird TianoCore EDK II `edk2-stable202511` bei `46548b1adac82211d8d11da12dd914f41e7aa775`. Die geprüfte Werkzeugkette ist GCC 14.2, GNU Binutils, Make, NASM, Python 3 und die UUID-Entwicklungsbibliothek für EDK II BaseTools. Für Windows ist ein Linux-Build unter WSL möglich. Ein Windows- oder WSL-Build wurde in diesem Arbeitspaket nicht ausgeführt.

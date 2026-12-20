@@ -1,7 +1,7 @@
 [Defines]
   PLATFORM_NAME                  = E320Inspector
   PLATFORM_GUID                  = A4589730-314C-466B-A249-E06542CF3457
-  PLATFORM_VERSION               = 0.1
+  PLATFORM_VERSION               = 0.2
   DSC_SPECIFICATION              = 0x0001001B
   OUTPUT_DIRECTORY               = Build/E320Inspector
   SUPPORTED_ARCHITECTURES         = X64

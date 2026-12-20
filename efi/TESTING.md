@@ -30,3 +30,16 @@ Für den Gerätenachbau das passive Binary, einen neuen Arbeitsordner sowie `--p
 | Wiederholter EDK-II-Build | Beide x64-EFI-Dateien waren bei zwei Builds desselben Quellstands und Werkzeugsets bytegleich. |
 
 Nicht geprüft sind das Startverhalten, das Layout des Firmwareprotokollbestands und die physische Datenträgererkennung am E320. Für eine fehlende HII-Schnittstelle wurde der Hostpfad mit einem synthetischen Report geprüft. Es wurde keine speziell beschnittene OVMF-Firmware gebaut. Die Standard-OVMF-Captures enthalten kein Lenovo-Advanced-FormSet. Die Prüfung dieses Adapters beruht auf den bereits extrahierten Originalpaketen. Eine native Windows-Verifikation wurde nicht durchgeführt.
+
+## Passive HII-Inventur v0.2
+
+```sh
+artifacts/hii-inventory/v0.2/reproduce-ovmf.sh \
+  /pfad/zu/edk2 /pfad/zu/OVMF_CODE_4M.fd /pfad/zu/OVMF_VARS_4M.fd /pfad/zu/neuen-testdaten
+```
+
+Der Runner baut beide Profile mit dem gepinnten EDK II und startet ausschließlich die passive EFI-Datei. Er prüft zwei frische FAT32-VMs auf identische `hii`-Abschnitte, eine FAT16-VM und die Ablehnung eines VirtIO-Startvolumes. Pro VM startet der Runner mit einer privaten Kopie des OVMF-Variablenspeichers. Zur Laufzeit werden die Anzahl der HII-Handles, Pakettypabfragen, Zuordnungsstatus, Protokollinformationen und Snapshot-Indikatoren geprüft. Das Laufwerk darf keine HII-Rohpaketdateien enthalten.
+
+Für den zusätzlichen Exportnachweis hält QEMU die passive EFI-Datei beim ersten `ListPackageLists(ALL)`-Aufruf an. Der Host ermittelt den Aufruf aus den passenden Buildsymbolen und den geladenen Instruktionsbytes. Der Versuch erreicht diesen Haltepunkt und bestätigt damit die Instrumentierung. Anschließend setzt derselbe Test einen QEMU-Ausführungshaltepunkt auf den `ExportPackageLists`-Eintrag derselben OVMF-Protokolltabelle. Ein Treffer vor der Abschlussmeldung lässt den Test fehlschlagen. Der Haltepunkt benötigt weder ein gepatchtes EFI-Programm noch eine Callback-Registrierung. Der temporäre, rein virtuelle QEMU-RAM-Abzug zur Adresszuordnung wird vor der Fortsetzung gelöscht.
+
+Der Laufzeitnachweis gilt für die OVMF-Datenbank ab der ersten HII-Inventurabfrage bis zum Abschluss der Anwendung. Der Buildschalter und der Quellpfad belegen die fehlenden Exportaufrufe der passiven Anwendung. Der VM-Test beobachtet den für `EXPORT_PACK` relevanten Export-Einstieg. Eigenständige Firmwareaktivität vor oder außerhalb der Anwendung und die Callback-Lage auf dem realen E320 werden damit nicht geprüft. [Testbelege](../artifacts/hii-inventory/v0.2/README.md)

@@ -10,21 +10,27 @@ import time
 
 from hii import analyze_report
 from make_media import populate
+from ovmf_hii_watch import arm_watch
 
 
 def run_smoke(args):
-    build = args.work
-    build.mkdir(parents=True, exist_ok=False)
+    build = args.work.resolve()
+    args.work = build
+    memory_mib = 256
+    build.mkdir(mode=0o700, parents=True, exist_ok=False)
     disk = build / "usb-fat.img"
     media = populate(disk, args.efi, partitioned=args.mbr, fat32=not args.fat16)
     nvram = build / "OVMF_VARS.fd"
     shutil.copyfile(args.vars, nvram)
     serial = build / "serial.log"
-    command = [args.qemu, "-machine", "q35", "-accel", "tcg", "-m", "256",
+    command = [args.qemu, "-machine", "q35", "-accel", "tcg", "-m", str(memory_mib),
                "-nodefaults", "-display", "none", "-serial", "stdio", "-monitor", "none",
                "-no-reboot", "-nic", "none", "-drive", f"if=pflash,unit=0,format=raw,readonly=on,file={args.code}",
                "-drive", f"if=pflash,unit=1,format=raw,file={nvram}",
                "-drive", f"if=none,id=stick,format=raw,file={disk}"]
+    if args.watch_hii_export:
+        command += ["-qmp", f"unix:{build / 'control.sock'},server=on,wait=off",
+                    "-gdb", f"unix:{build / 'watch.sock'},server=on,wait=off"]
     if args.qemu_data:
         command += ["-L", args.qemu_data]
     if args.non_usb:
@@ -34,11 +40,14 @@ def run_smoke(args):
     expected = b"E320_INSPECTOR_ERROR USB FAT boot volume rejected" if args.non_usb else b"E320_INSPECTOR_COMPLETE"
     env = os.environ.copy()
     confirmed = False
+    watch = None
     with serial.open("wb") as log, subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log,
                                                      stderr=subprocess.STDOUT, env=env) as guest:
         deadline = time.monotonic() + args.timeout
         try:
             while time.monotonic() < deadline:
+                if watch is not None:
+                    watch.check_running()
                 output = serial.read_bytes()
                 if expected + b" " in output or expected + b":" in output:
                     # For reports, wait for the full, flushed console line before exiting.
@@ -47,8 +56,12 @@ def run_smoke(args):
                 if b"E320_INSPECTOR_ERROR" in output:
                     raise RuntimeError(output[-2200:].decode(errors="replace"))
                 if args.passive and not confirmed and b"Press S to save" in output:
-                    guest.stdin.write(b"s")
-                    guest.stdin.flush()
+                    if args.watch_hii_export:
+                        watch = arm_watch(args, guest, memory_mib * 1024 * 1024)
+                        deadline = time.monotonic() + args.timeout
+                    else:
+                        guest.stdin.write(b"s")
+                        guest.stdin.flush()
                     confirmed = True
                 if guest.poll() is not None:
                     raise RuntimeError(f"QEMU exited early, see {serial}")
@@ -63,6 +76,8 @@ def run_smoke(args):
                 except subprocess.TimeoutExpired:
                     guest.kill()
                     guest.wait()
+            if watch is not None:
+                watch.close()
 
     if args.non_usb:
         listing = subprocess.run(["mdir", "-i", media, "::/"], check=True, capture_output=True, text=True)
@@ -81,6 +96,14 @@ def run_smoke(args):
     assert result["hii"]["database_status"]["code"] == "0x0000000000000000"
     assert result["hii"]["lists"]
     inventories = analyze_report(report_dir, build / "decoded")
+    if args.watch_hii_export:
+        assert watch is not None
+        print("PASS passive report completed with zero hits at OVMF ExportPackageLists")
+    check_inventory(result)
+    if args.compare_hii_with:
+        reference = json.loads(args.compare_hii_with.read_text(encoding="utf-8"))
+        assert result["hii"] == reference["hii"], "the repeated HII inventory differs"
+        print("PASS repeated HII inventory is identical")
     if args.passive:
         assert result["profile"] == "passive"
         assert all(not item.get("file") and item["export"] == "not-called" for item in result["hii"]["lists"])
@@ -101,6 +124,50 @@ def run_smoke(args):
           "raw captures", len(list(report_dir.glob("*.bin"))))
 
 
+def check_inventory(report):
+    hii = report["hii"]
+    assert hii["inventory_version"] == 2 and not hii["truncated"]
+    assert not hii["type_only_handles_observed"]
+    entries = hii["lists"]
+    assert hii["observed_handle_count"] == len(entries)
+    assert all(entry["all_member"] for entry in entries)
+    assert [entry["id"] for entry in entries] == list(range(len(entries)))
+    queries = {query["type"]: query for query in hii["package_type_queries"]}
+    assert set(queries) == {0, 1, 2, 4, 5, 6, 7, 8, 9, 10}
+    assert queries[0]["handle_count"] == len(entries)
+    assert hii["forms_count"] == sum(entry["forms"] is True for entry in entries) > 0
+    assert any(4 in entry["package_types"] for entry in entries)
+    assert any(0x08 in entry["package_types"] for entry in entries)
+    assert not queries[1]["attempted"] and queries[1]["handle_count"] is None
+    assert queries[1]["reason"] == "guid-selector-required"
+    for code, query in queries.items():
+        if code == 1:
+            continue
+        assert query["attempted"]
+        if code and query["handle_count"] is not None:
+            assert query["handle_count"] == sum(code in entry["package_types"] for entry in entries)
+    for entry in entries:
+        assert set(entry["package_types"]) <= queries.keys() - {0, 1}
+        assert entry["forms"] == (2 in entry["package_types"])
+        association = entry["driver_association"]
+        if association["state"] == "database-associated":
+            assert {probe["name"] for probe in association["protocols"]} == {
+                "driver_binding", "component_name", "component_name_2", "device_path", "loaded_image",
+                "loaded_image_device_path", "package_list",
+            }
+        else:
+            assert association["protocols"] is None
+            assert entry["config_access_interface_nonnull"] is None
+    assert any(entry["driver_association"]["state"] == "database-associated" for entry in entries)
+    assert any(probe["name"] == "database" and probe["interface_nonnull"] for probe in hii["protocols"])
+    for name in ("database_snapshot", "config_snapshot"):
+        snapshot = hii["sources"][name]
+        observed = [item for item in report["system"]["configuration_tables"] if item["guid"] == snapshot["guid"]]
+        assert snapshot["contents"] == "not-inspected" and snapshot["scan_complete"]
+        assert snapshot["matches_observed"] == len(observed)
+        assert snapshot["nonnull_observed"] == sum(item["present"] for item in observed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qemu", default="qemu-system-x86_64")
@@ -115,7 +182,16 @@ def main():
     modes.add_argument("--non-usb", action="store_true")
     parser.add_argument("--mbr", action="store_true")
     parser.add_argument("--fat16", action="store_true")
-    run_smoke(parser.parse_args())
+    parser.add_argument("--watch-hii-export", type=Path, metavar="PASSIVE_DEBUG_SYMBOLS",
+                        help="watch the OVMF export entry with a QEMU execution breakpoint")
+    parser.add_argument("--compare-hii-with", type=Path, metavar="REPORT_JSON",
+                        help="require an identical HII section from a previous run")
+    args = parser.parse_args()
+    if args.watch_hii_export and not args.passive:
+        parser.error("--watch-hii-export requires --passive")
+    if args.compare_hii_with and not args.passive:
+        parser.error("--compare-hii-with requires --passive")
+    run_smoke(args)
 
 
 if __name__ == "__main__":

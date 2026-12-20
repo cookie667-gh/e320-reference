@@ -1,5 +1,7 @@
 # Sicherheitsgrenzen
 
+Die passive HII-Inventur v0.2 prüft zusätzlich standardisierte Pakettypfilter, Protokollpräsenz auf zugeordneten EFI-Handles und bereits veröffentlichte Konfigurationstabellenzeiger. Sie ruft keine Component-Name-, Device-Path-, String-, Config-Access- oder Browser-Methoden auf und liest keine Snapshot- oder Paketlistenressourcen. [Grenzen und Berichtsfelder](HII-INVENTORY.md)
+
 - Der passive Build verwendet UEFI-Lese- und Inventurfunktionen, CPUID sowie PCI-Konfigurations-Reads über PCI I/O. Die Anwendung setzt keine Variablen, greift nicht auf SPI/Flash zu, schreibt keine Register und ruft weder Neustart noch eine Update-Funktion auf.
 - HII nutzt im passiven Build `ListPackageLists` und `GetPackageListHandle`. Config Access, String und Config Routing werden nur als verfügbare Schnittstellen geprüft. Formularbrowser, Variablenrouting, HII-Konfigurationsmethoden und Änderungen an HII-Paketlisten sind ausgeschlossen.
 - Die E320-Analyse verbindet den Lenovo-Exportpfad mit Export-Notifications. Der eigentliche Abruf kann proprietären Firmwarecode aufrufen. Solange passende Export-Callbacks und deren Seiteneffekte für den Zielkontext ungeklärt sind, enthält der passive Build keinen Aufruf von `ExportPackageLists`. Das OVMF-Profil ist ein separates Testartefakt mit einer Plausibilitätsprüfung für OVMF unter QEMU TCG.

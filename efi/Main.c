@@ -52,7 +52,7 @@ UefiMain (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   EFI_INPUT_KEY Key;
 #endif
 
-  Print (L"\nE320 EFI Inspector 0.1\n");
+  Print (L"\nE320 EFI Inspector 0.2\n");
 #if INSPECTOR_VM_EXPORT
   if (!IsOvmfTcg (SystemTable)) {
     Print (L"E320_INSPECTOR_ERROR VM build requires OVMF under QEMU TCG.\n");
@@ -95,7 +95,7 @@ UefiMain (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
        INSPECTOR_VM_EXPORT ? "ovmf-tcg-export" : "passive");
   WriteSystem (&Output, SystemTable);
   Out (&Output, ",");
-  WriteHii (&Output, Directory);
+  WriteHii (&Output, SystemTable, Directory);
   Out (&Output, ",");
   WriteVariables (&Output);
   Out (&Output, "}\n");

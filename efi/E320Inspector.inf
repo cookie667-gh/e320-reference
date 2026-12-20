@@ -3,7 +3,7 @@
   BASE_NAME                      = E320Inspector
   FILE_GUID                      = 9D156E9D-1544-49BD-AB5D-FA553EA0512B
   MODULE_TYPE                    = UEFI_APPLICATION
-  VERSION_STRING                 = 0.1
+  VERSION_STRING                 = 0.2
   ENTRY_POINT                    = UefiMain
 
 [Sources]
@@ -29,6 +29,16 @@
   UefiLib
 
 [Protocols]
+  gEfiComponentNameProtocolGuid
+  gEfiComponentName2ProtocolGuid
+  gEfiConfigKeywordHandlerProtocolGuid
+  gEfiDriverBindingProtocolGuid
+  gEfiHiiFontProtocolGuid
+  gEfiHiiImageProtocolGuid
+  gEfiHiiImageDecoderProtocolGuid
+  gEfiHiiImageExProtocolGuid
+  gEfiHiiPackageListProtocolGuid
+  gEfiHiiPopupProtocolGuid
   gEfiAcpiSdtProtocolGuid
   gEfiBlockIoProtocolGuid
   gEfiDevicePathProtocolGuid
@@ -37,6 +47,7 @@
   gEfiHiiDatabaseProtocolGuid
   gEfiHiiStringProtocolGuid
   gEfiFormBrowser2ProtocolGuid
+  gEfiLoadedImageDevicePathProtocolGuid
   gEfiLoadedImageProtocolGuid
   gEfiPciIoProtocolGuid
   gEfiSimpleFileSystemProtocolGuid

@@ -7,6 +7,7 @@ Zentrale, versionierte Referenzablage für technische Informationen und Analysen
 - `general/` – allgemeine System- und Hardwaredaten
 - `bios/` – BIOS, Firmware, Whitelist und Recovery
 - `uefi/` – UEFI, HII, IFR und erweiterte Setup-Formulare
+- [`efi/`](efi/README.md) – E320 EFI Inspector, Build und Offline-Auswertung
 
 ## Umgang mit Dateien
 

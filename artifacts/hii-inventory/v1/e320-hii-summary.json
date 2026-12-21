@@ -1,0 +1,159 @@
+{
+  "schema": "e320-hii-sanitized-summary",
+  "version": 1,
+  "source": "E320 passive HII inventory; extracted locally from report.json",
+  "inventory_version": 2,
+  "observed_handle_count": 22,
+  "truncated": false,
+  "summary": {
+    "forms_handles": 7,
+    "config_access_success": 6,
+    "config_access_unsupported": 1,
+    "database_associated_handles": 17,
+    "handles_without_driver_handle": 5
+  },
+  "handles": [
+    {
+      "id": 0,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 1,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 2,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 3,
+      "forms": false,
+      "driver": "no-driver-handle",
+      "config_access": "Not started"
+    },
+    {
+      "id": 4,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Success"
+    },
+    {
+      "id": 5,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 6,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 7,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 8,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 9,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 10,
+      "forms": false,
+      "driver": "no-driver-handle",
+      "config_access": "Not started"
+    },
+    {
+      "id": 11,
+      "forms": false,
+      "driver": "no-driver-handle",
+      "config_access": "Not started"
+    },
+    {
+      "id": 12,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Success"
+    },
+    {
+      "id": 13,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Success"
+    },
+    {
+      "id": 14,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Success"
+    },
+    {
+      "id": 15,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Success"
+    },
+    {
+      "id": 16,
+      "forms": false,
+      "driver": "no-driver-handle",
+      "config_access": "Not started"
+    },
+    {
+      "id": 17,
+      "forms": true,
+      "driver": "database-associated",
+      "config_access": "Success"
+    },
+    {
+      "id": 18,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 19,
+      "forms": false,
+      "driver": "no-driver-handle",
+      "config_access": "Not started"
+    },
+    {
+      "id": 20,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    },
+    {
+      "id": 21,
+      "forms": false,
+      "driver": "database-associated",
+      "config_access": "Unsupported"
+    }
+  ],
+  "exclusions": [
+    "UEFI variable values and raw variable data",
+    "passwords, identifiers, security seeds and other potentially sensitive values",
+    "memory addresses and runtime pointers"
+  ],
+  "interpretation_limits": [
+    "Handle IDs are local to this inventory and do not identify firmware modules.",
+    "database-associated does not establish a driver or module identity.",
+    "ConfigAccess Success indicates an interface on the associated handle, not a specific setup module."
+  ]
+}

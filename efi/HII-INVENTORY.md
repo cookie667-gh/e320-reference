@@ -28,3 +28,5 @@ Die Typabfragen erfolgen nacheinander. Ihre Übereinstimmung ist keine atomare M
 ## Aussage zum vollständigen IFR-Export
 
 Die Typinventur kann die Registrierung eines Forms-Pakets für ein Handle zeigen, aber weder dessen FormSet-GUID noch dessen Bytes. Ein bereits veröffentlichter Datenbanksnapshot wäre eine mögliche Datenquelle für IFR. Ein erkannter Zeiger allein belegt weder die genaue Puffergrenze noch die Herkunft oder Gültigkeitsdauer. Eine veröffentlichte HII-Paketressource kann die vom Image eingebetteten Daten bereitstellen. Auf spätere Ergänzungen in der HII-Datenbank lässt sich daraus nicht schließen. Für das E320 sind Präsenz, Zuordnung und Umfang beider Quellen offen. Der direkte Live-Export bleibt angesichts des nachgewiesenen Lenovo-Dispatchers und der ungeklärten Callback-Registrierungen gesperrt. [Lenovo-Befunde](HII-EXPORT-ANALYSIS.md)
+
+Der [Abgleich der realen E320-Inventur mit dem Offline-IFR](../artifacts/hii-correlation/v0.1/README.md) dokumentiert die 22 gemeldeten Handles und die Grenzen der Zuordnung zu den 35 Advanced-Formularen.

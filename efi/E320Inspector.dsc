@@ -34,3 +34,6 @@
 
 [Components]
   E320Inspector.inf
+!ifdef DRIVER_FIXTURES
+  tests/HiiImageFixtures.inf
+!endif

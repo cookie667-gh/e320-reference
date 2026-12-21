@@ -1,5 +1,6 @@
 """Boot the inspector under QEMU TCG with a private copy of OVMF variables."""
 import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -37,9 +38,15 @@ def run_smoke(args):
         command += ["-device", "virtio-blk-pci,drive=stick,bootindex=1,romfile="]
     else:
         command += ["-device", "qemu-xhci", "-device", "usb-storage,drive=stick,bootindex=1"]
-    expected = b"E320_INSPECTOR_ERROR USB FAT boot volume rejected" if args.non_usb else b"E320_INSPECTOR_COMPLETE"
+    if args.driver_fixtures:
+        expected = b"E320_DRIVER_COMPLETE"
+    elif args.non_usb:
+        expected = b"E320_INSPECTOR_ERROR USB FAT boot volume rejected"
+    else:
+        expected = b"E320_INSPECTOR_COMPLETE"
     env = os.environ.copy()
     confirmed = False
+    output = b""
     watch = None
     with serial.open("wb") as log, subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log,
                                                      stderr=subprocess.STDOUT, env=env) as guest:
@@ -49,11 +56,13 @@ def run_smoke(args):
                 if watch is not None:
                     watch.check_running()
                 output = serial.read_bytes()
+                if args.driver_fixtures and expected + b"\r\n" in output:
+                    break
                 if expected + b" " in output or expected + b":" in output:
                     # For reports, wait for the full, flushed console line before exiting.
                     if args.non_usb or b"report.json" in output[output.index(expected):]:
                         break
-                if b"E320_INSPECTOR_ERROR" in output:
+                if b"E320_INSPECTOR_ERROR" in output or b"E320_DRIVER_ERROR" in output:
                     raise RuntimeError(output[-2200:].decode(errors="replace"))
                 if args.passive and not confirmed and b"Press S to save" in output:
                     if args.watch_hii_export:
@@ -79,6 +88,16 @@ def run_smoke(args):
             if watch is not None:
                 watch.close()
 
+    if args.driver_fixtures:
+        cases = [line.split(b" ", 1)[1].decode("ascii") for line in output.splitlines()
+                 if line.startswith(b"E320_DRIVER_CASE ")]
+        assert set(cases) == {
+            "direct", "binding", "both", "neither", "conflict", "wrong-owner", "missing-target",
+            "direct-with-missing-target", "null-binding", "null-image", "probe-error",
+            *(f"path-{index}" for index in range(6)),
+        } and len(cases) == 17
+        print("PASS driver correlation fixtures:", ", ".join(cases))
+        return
     if args.non_usb:
         listing = subprocess.run(["mdir", "-i", media, "::/"], check=True, capture_output=True, text=True)
         assert "E320-0001" not in listing.stdout
@@ -146,6 +165,8 @@ def check_inventory(report):
         assert query["attempted"]
         if code and query["handle_count"] is not None:
             assert query["handle_count"] == sum(code in entry["package_types"] for entry in entries)
+    links = Counter()
+    image_ids = set()
     for entry in entries:
         assert set(entry["package_types"]) <= queries.keys() - {0, 1}
         assert entry["forms"] == (2 in entry["package_types"])
@@ -158,6 +179,23 @@ def check_inventory(report):
         else:
             assert association["protocols"] is None
             assert entry["config_access_interface_nonnull"] is None
+        link = association["image_association"]
+        links[link["state"]] += 1
+        if association["state"] != "database-associated":
+            assert link == {"state": "not-probed"}
+        elif link["state"] == "confirmed":
+            assert link["via"] in {"associated-handle", "driver-binding", "both"}
+            assert isinstance(link["image_id"], int) and link["image_id"] >= 0
+            assert link["image_path_kind"] in {
+                "other", "not-supplied", "unverified", "unreadable", "firmware-file", "advanced-firmware-file",
+            }
+            image_ids.add(link["image_id"])
+        else:
+            assert link["state"] in {"unavailable", "unresolved", "ambiguous"}
+            assert link["image_id"] is None and link["reason"]
+    assert image_ids == set(range(len(image_ids))) and image_ids
+    assert links["unavailable"] and links["not-probed"]
+    print("PASS OVMF HII image associations:", dict(sorted(links.items())), "unique images", len(image_ids))
     assert any(entry["driver_association"]["state"] == "database-associated" for entry in entries)
     assert any(probe["name"] == "database" and probe["interface_nonnull"] for probe in hii["protocols"])
     for name in ("database_snapshot", "config_snapshot"):
@@ -180,6 +218,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--passive", action="store_true")
     modes.add_argument("--non-usb", action="store_true")
+    modes.add_argument("--driver-fixtures", action="store_true", help="run the dedicated resolver test EFI")
     parser.add_argument("--mbr", action="store_true")
     parser.add_argument("--fat16", action="store_true")
     parser.add_argument("--watch-hii-export", type=Path, metavar="PASSIVE_DEBUG_SYMBOLS",

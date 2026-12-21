@@ -12,6 +12,9 @@
   Output.c
   System.c
   Hii.c
+  HiiImage.h
+  HiiImage.c
+  Memory.c
   Variables.c
 
 [Packages]

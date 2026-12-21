@@ -1,0 +1,28 @@
+E320 EFI Inspector · passive HII driver correlation · v0.1
+EDK II 46548b1adac82211d8d11da12dd914f41e7aa775
+QEMU 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1), TCG/q35
+Debian OVMF 2025.02-8+deb13u1
+gcc (Debian 14.2.0-19) 14.2.0
+
+48447627b4a64350d96785fc60df778a2bf79db622ebba45bb11d19722a4b9e3  E320Inspector.efi (tested local build)
+d16937061d435c135996905c54527bcd9a130da0cbe272348e2ddd1f088a0cf4  HiiImageFixtures.efi (tested local build)
+
+pass-1
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+pass-2
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS repeated HII inventory is identical
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+fixtures
+PASS driver correlation fixtures: direct, binding, both, neither, conflict, wrong-owner, missing-target, direct-with-missing-target, null-binding, null-image, probe-error, path-0, path-1, path-2, path-3, path-4, path-5
+
+IFR host tests: 8/8, including extracted Lenovo Advanced package.
+Offline viewer: 14/14, using the documented offline page-content fallback.
+Physical E320: not used. No original runtime data is included.

@@ -9,6 +9,16 @@ typedef struct {
   EFI_STATUS Status;
 } JSON_OUTPUT;
 
+typedef struct {
+  EFI_MEMORY_DESCRIPTOR *Buffer;
+  UINTN Size;
+  UINTN Step;
+} MEMORY_SNAPSHOT;
+
+MEMORY_SNAPSHOT MemorySnapshot (VOID);
+BOOLEAN Readable (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer, UINTN Size);
+BOOLEAN ReadableProtocol (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer, UINTN Size);
+
 VOID EFIAPI Out (JSON_OUTPUT *Output, CONST CHAR8 *Format, ...);
 VOID JsonString (JSON_OUTPUT *Output, CONST CHAR16 *Text);
 VOID JsonAscii (JSON_OUTPUT *Output, CONST CHAR8 *Text, UINTN Length);

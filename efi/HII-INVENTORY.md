@@ -18,6 +18,25 @@ Das äußere Format bleibt `e320.inspector.report`, Version 1. `hii.inventory_ve
 
 Die Typabfragen erfolgen nacheinander. Ihre Übereinstimmung ist keine atomare Momentaufnahme. Negative Befunde gelten jeweils für die betreffende Abfrage. Die Ausgabe enthält keine Rohadressen und keine aus Handle-Nummern abgeleiteten Modulidentitäten. [UEFI HII Database Protocol](https://uefi.org/specs/UEFI/2.11/34_HII_Protocols.html#efi-hii-database-protocol-listpackagelists)
 
+## Zuordnung zum geladenen EFI-Image
+
+Jede Inventurzeile ergänzt `driver_association.image_association`. Das äußere Berichtsformat und die bisherigen Felder bleiben für ältere Parser gültig. Eine bestätigte Zuordnung beschreibt ein in diesem Lauf registriertes EFI-Image. Der Eigentümer des HII-Pakets lässt sich daraus nur bestimmen, soweit der HII-Publisher tatsächlich diese standardisierte Bindung verwendet.
+
+1. `GetPackageListHandle()` gibt das EFI-Handle zurück, das der Publisher beim Registrieren der Paketliste angegeben hat.
+2. Ein gültiges `EFI_LOADED_IMAGE_PROTOCOL` auf diesem Handle liefert den direkten Weg (`associated-handle`). Alternativ prüft der Inspector `EFI_DRIVER_BINDING_PROTOCOL` auf demselben Handle. `DriverBindingHandle` muss auf das abgefragte Handle zurückzeigen. `ImageHandle` muss gesetzt sein und ein gültiges `EFI_LOADED_IMAGE_PROTOCOL` liefern (`driver-binding`). Bestätigen beide Wege dasselbe Image, ist `via: "both"` ausgegeben.
+3. Der Inspector prüft die veröffentlichten Interface-Strukturen und gegebenenfalls den Dateipfad gegen lesbare, begrenzte Bereiche der UEFI-Speicherkarte. Er erkennt nur einen einzelnen Firmware-Volume-Dateiknoten mit gültigem Endknoten. `advanced-firmware-file` bezeichnet einen Abgleich mit der bekannten Advanced-FFS-Datei-GUID. Das Kennzeichen bestätigt keinen Binärhash oder BIOS-Build. Sonstige Firmwaredateien erscheinen als `firmware-file` ohne GUID. Weitere Pfade erscheinen als `other`, `not-supplied`, `unreadable` oder `unverified`.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `state: confirmed` | Ein eindeutiger Imagepfad. `image_id` ist ein lokaler Zähler. Mehrere HII-Listen können dieselbe ID teilen. |
+| `state: ambiguous` | Das HII-zugeordnete Handle und der validierte Driver-Binding-Verweis führen zu verschiedenen geladenen Images. `image_id` bleibt `null`. |
+| `state: unavailable` | Auf dem zugeordneten Handle waren weder Loaded Image noch Driver Binding abrufbar. |
+| `state: unresolved` | Protokollstatus oder Interfacefelder erlauben keine Bestätigung. Beispiele sind ein abweichender `DriverBindingHandle`, ein unlesbares Interface oder ein nicht auflösbares `ImageHandle`. |
+| `state: not-probed` | Die Datenbank lieferte kein verwendbares zugeordnetes EFI-Handle. |
+| `reason`, `binding_image_status` | Grund der fehlenden Zuordnung und Status der Loaded-Image-Abfrage auf dem Binding-Ziel. Bei identischem Ziel wird die direkte Abfrage wiederverwendet. `EFI_NOT_STARTED` kennzeichnet eine unterbliebene Zielabfrage. |
+
+Gerätepfad-, Loaded-Image-Device-Path- und Component-Name-2-Protokolle auf dem HII-zugeordneten EFI-Handle bleiben Präsenzsignale. Ein Device Path beschreibt einen Pfad. `GetDriverName()` wäre ein Aufruf in den Treibercode. Controller-Zuordnungen aus offenen Protokollen sowie `ParentHandle` und `DeviceHandle` eines Images beschreiben andere Beziehungen. Der Inspector zieht daraus keine Zuordnung zum HII-Publisher. Er gibt weder Pointer, Handlewerte, Gerätepfade, Seriennummern noch beliebige Firmwaredatei-GUIDs aus. [Driver Binding](https://github.com/tianocore/edk2/blob/46548b1adac82211d8d11da12dd914f41e7aa775/MdePkg/Include/Protocol/DriverBinding.h#L169-L193) · [Loaded Image](https://github.com/tianocore/edk2/blob/46548b1adac82211d8d11da12dd914f41e7aa775/MdePkg/Include/Protocol/LoadedImage.h#L36-L74) · [Lenovo-Befund und Tests](../artifacts/hii-driver-correlation/v0.1/README.md)
+
 ## Erkannte Schnittstellen
 
 - **HII Database** (`EFI_HII_DATABASE_PROTOCOL`). Der Inspector verwendet `ListPackageLists()` und `GetPackageListHandle()`.

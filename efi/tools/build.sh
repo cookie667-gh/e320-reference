@@ -25,7 +25,14 @@ set +u
 source ./edksetup.sh BaseTools
 set -u
 base="$edk2/Build/E320Inspector/RELEASE_GCC/X64/E320Inspector.efi"
-build -a X64 -b RELEASE -t GCC -n "${JOBS:-4}" -p E320Inspector.dsc -D VM_EXPORT=0
+test_components=()
+if [[ ${E320_BUILD_DRIVER_FIXTURES:-0} == 1 ]]; then
+    test_components=(-D DRIVER_FIXTURES=1)
+fi
+build -a X64 -b RELEASE -t GCC -n "${JOBS:-4}" -p E320Inspector.dsc -D VM_EXPORT=0 "${test_components[@]}"
+if [[ ${#test_components[@]} != 0 ]]; then
+    cp -- "${base%/*}/HiiImageFixtures.efi" "$destination/"
+fi
 cp -- "$base" "$destination/E320Inspector.efi"
 if [[ ${E320_KEEP_TEST_SYMBOLS:-0} == 1 ]]; then
     cp -- "${base%.efi}.debug" "$destination/E320Inspector-passive.debug"

@@ -1,4 +1,5 @@
 #include "Inspector.h"
+#include "HiiImage.h"
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -243,13 +244,49 @@ WriteSources (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable)
   Out (Output, ",\"package_list_resources\":\"presence-only\"}");
 }
 
+typedef struct {
+  MEMORY_SNAPSHOT Map;
+  EFI_HANDLE Handles[HII_HANDLE_LIMIT];
+  UINTN Count;
+} HII_IMAGES;
+
+STATIC VOID
+WriteImageLink (JSON_OUTPUT *Output, EFI_HANDLE Driver, HII_PROTOCOL_PROBE Binding,
+                HII_PROTOCOL_PROBE Direct, HII_IMAGES *Images)
+{
+  HII_IMAGE_LINK Link;
+  UINTN Index;
+
+  Out (Output, ",\"image_association\":");
+  if (Driver == NULL) {
+    Out (Output, "{\"state\":\"not-probed\"}");
+    return;
+  }
+  Link = ResolveHiiImage (Driver, Binding, Direct, gBS->HandleProtocol, &Images->Map);
+  Out (Output, "{\"state\":\"%a\",\"binding_image_status\":", Link.State);
+  JsonStatus (Output, Link.BindingImageStatus);
+  if (Link.Image == NULL) {
+    Out (Output, ",\"reason\":\"%a\",\"image_id\":null}", Link.Reason);
+    return;
+  }
+  for (Index = 0; Index < Images->Count && Images->Handles[Index] != Link.ImageHandle; Index++) {
+  }
+  // At most one new image is recorded per entry in the bounded HII list.
+  if (Index == Images->Count) {
+    Images->Handles[Images->Count++] = Link.ImageHandle;
+  }
+  Out (Output, ",\"via\":\"%a\",\"image_id\":%u,\"image_path_kind\":\"%a\"}",
+       Link.Via, Index, HiiImagePathKind (Link.Image, &Images->Map));
+}
+
 STATIC VOID
 WriteDriver (JSON_OUTPUT *Output, EFI_HII_DATABASE_PROTOCOL *Database, EFI_STATUS DatabaseStatus,
-             EFI_HII_HANDLE Handle)
+             EFI_HII_HANDLE Handle, HII_IMAGES *Images)
 {
   EFI_HANDLE Driver = NULL;
   VOID *Interface = NULL;
   EFI_STATUS Status = DatabaseStatus, Probe = EFI_NOT_STARTED;
+  HII_PROTOCOL_PROBE Binding = {EFI_NOT_STARTED, NULL}, Direct = {EFI_NOT_STARTED, NULL};
   UINTN Index;
   if (!EFI_ERROR (Status)) {
     Status = Database->GetPackageListHandle == NULL ? EFI_UNSUPPORTED :
@@ -261,6 +298,7 @@ WriteDriver (JSON_OUTPUT *Output, EFI_HII_DATABASE_PROTOCOL *Database, EFI_STATU
        EFI_ERROR (Status) ? "unresolved" : Driver == NULL ? "no-driver-handle" : "database-associated");
   if (EFI_ERROR (Status) || Driver == NULL) {
     Out (Output, "null");
+    Driver = NULL;
   } else {
     Out (Output, "[");
     for (Index = 0; Index < ARRAY_SIZE (mDriverProtocols); Index++) {
@@ -270,11 +308,17 @@ WriteDriver (JSON_OUTPUT *Output, EFI_HII_DATABASE_PROTOCOL *Database, EFI_STATU
         Out (Output, ",");
       }
       WriteProbe (Output, &mDriverProtocols[Index], Probe, Interface);
+      if (mDriverProtocols[Index].Guid == &gEfiDriverBindingProtocolGuid) {
+        Binding = (HII_PROTOCOL_PROBE) {Probe, Interface};
+      } else if (mDriverProtocols[Index].Guid == &gEfiLoadedImageProtocolGuid) {
+        Direct = (HII_PROTOCOL_PROBE) {Probe, Interface};
+      }
     }
     Out (Output, "]");
     Interface = NULL;
     Probe = gBS->HandleProtocol (Driver, &gEfiHiiConfigAccessProtocolGuid, &Interface);
   }
+  WriteImageLink (Output, Driver, Binding, Direct, Images);
   Out (Output, "},\"config_access_status\":");
   JsonStatus (Output, Probe);
   Out (Output, ",\"config_access_interface_nonnull\":%a",
@@ -346,6 +390,7 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
   STATIC CONST HII_PACKAGE_TYPE AllType = {EFI_HII_PACKAGE_TYPE_ALL, "all"};
   EFI_HII_DATABASE_PROTOCOL *Database = NULL;
   HII_ENTRY Entries[HII_HANDLE_LIMIT];
+  HII_IMAGES Images;
   HII_QUERY All, Queries[ARRAY_SIZE (mTypes)];
   UINTN Count = 0, Index, TypeIndex;
   BOOLEAN Truncated = FALSE, TypeOnly = FALSE;
@@ -397,6 +442,8 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
   Out (Output, "]");
   WriteSources (Output, SystemTable);
   Out (Output, ",\"lists\":[");
+  Images.Count = 0;
+  Images.Map = Count != 0 ? MemorySnapshot () : (MEMORY_SNAPSHOT) {0};
   for (Index = 0; Index < Count && !EFI_ERROR (Output->Status); Index++) {
     EFI_HII_HANDLE Handle = Entries[Index].Handle;
     UINT32 Types = Entries[Index].Types;
@@ -411,7 +458,7 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
       }
     }
     Out (Output, "]");
-    WriteDriver (Output, Database, Status, Handle);
+    WriteDriver (Output, Database, Status, Handle, &Images);
 #if INSPECTOR_VM_EXPORT
     // Keep the VM export scope limited to ALL, with FORMS as the original fallback.
     if ((!EFI_ERROR (All.Status) && Entries[Index].InAll) ||
@@ -447,6 +494,9 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
     Out (Output, ",\"export\":\"not-called\"");
 #endif
     Out (Output, "}");
+  }
+  if (Images.Map.Buffer != NULL) {
+    FreePool (Images.Map.Buffer);
   }
   Out (Output, "]}");
 }

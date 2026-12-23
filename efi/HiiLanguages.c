@@ -315,49 +315,38 @@ WriteSecondary (JSON_OUTPUT *Output, CONST EFI_HII_STRING_PROTOCOL *Protocol, EF
   return NULL;
 }
 
+HII_PROTOCOL_PROBE
+LocateHiiString (EFI_LOCATE_PROTOCOL Locate)
+{
+  HII_PROTOCOL_PROBE Probe = {EFI_NOT_STARTED, NULL};
+  Probe.Status = Locate (&gEfiHiiStringProtocolGuid, NULL, &Probe.Interface);
+  return Probe;
+}
+
 STATIC VOID
 WriteHandleLanguages (JSON_OUTPUT *Output, CONST HII_ENTRY *Entry, UINT32 StringsBit,
-                      CONST MEMORY_SNAPSHOT *Map, EFI_HANDLE_PROTOCOL GetInterface)
+                      CONST MEMORY_SNAPSHOT *Map, CONST EFI_HII_STRING_PROTOCOL *Protocol,
+                      CONST CHAR8 *ServiceState, CONST CHAR8 *ServiceIssue)
 {
-  EFI_HII_STRING_PROTOCOL *Protocol = NULL;
-  VOID *Interface = NULL;
-  EFI_STATUS Probe = EFI_NOT_STARTED;
   LANGUAGE_REPLY Languages = {.Status = EFI_NOT_STARTED};
-  CONST CHAR8 *Presence = "null", *State = "unavailable", *Issue = NULL;
+  CONST CHAR8 *State = "unavailable", *Issue;
   BOOLEAN HasLanguages = FALSE;
 
-  if (Entry->DriverStatus != EFI_SUCCESS || Entry->DriverHandle == NULL) {
-    Issue = "owner-unverified";
+  if (Entry->Handle == NULL || !Entry->InAll || (Entry->Types & StringsBit) == 0) {
+    Issue = "all-or-strings-membership-unverified";
+  } else if (ServiceIssue != NULL) {
+    State = ServiceState;
+    Issue = ServiceIssue;
   } else {
-    Probe = GetInterface (Entry->DriverHandle, &gEfiHiiStringProtocolGuid, &Interface);
-    Protocol = Interface;
-    if (Probe == EFI_NOT_FOUND || Probe == EFI_UNSUPPORTED) {
-      Presence = "false";
-      Issue = "protocol-absent-on-owner";
-    } else if (Probe != EFI_SUCCESS || Protocol == NULL) {
-      State = "error";
-      Issue = "protocol-lookup-failed";
-    } else {
-      Presence = "true";
-      if (Entry->Handle == NULL || !Entry->InAll || (Entry->Types & StringsBit) == 0) {
-        Issue = "strings-membership-unverified";
-      } else if (!ReadableProtocol (Map, Protocol, sizeof *Protocol) ||
-                 !ReadableProtocolCode (Map, (CONST VOID *)(UINTN)Protocol->GetLanguages)) {
-        State = "error";
-        Issue = "language-interface-unreadable";
-      } else {
-        Query (Protocol, Entry->Handle, NULL, &Languages);
-        Issue = Languages.Issue;
-        if (Issue == NULL && Languages.Status != EFI_SUCCESS) {
-          Issue = "language-query-failed";
-        }
-        HasLanguages = Issue == NULL;
-        State = HasLanguages ? "complete" : "error";
-      }
+    Query (Protocol, Entry->Handle, NULL, &Languages);
+    Issue = Languages.Issue;
+    if (Issue == NULL && Languages.Status != EFI_SUCCESS) {
+      Issue = "language-query-failed";
     }
+    HasLanguages = Issue == NULL;
+    State = HasLanguages ? "complete" : "error";
   }
-  Out (Output, ",\"protocol_present\":%a,\"protocol_status\":", Presence);
-  JsonStatus (Output, Probe);
+
   Out (Output, ",\"get_languages_status\":");
   JsonStatus (Output, Languages.Status);
   Out (Output, ",\"codes\":");
@@ -378,14 +367,38 @@ WriteHandleLanguages (JSON_OUTPUT *Output, CONST HII_ENTRY *Entry, UINT32 String
 
 VOID
 WriteHiiLanguages (JSON_OUTPUT *Output, CONST HII_ENTRY *Entries, UINTN Count, UINT32 StringsBit,
-                   CONST MEMORY_SNAPSHOT *Map, EFI_HANDLE_PROTOCOL GetInterface)
+                   CONST MEMORY_SNAPSHOT *Map)
 {
   UINTN Index;
-  Out (Output, ",\"string_languages\":[");
+  HII_PROTOCOL_PROBE Probe = Output->StringService;
+  CONST EFI_HII_STRING_PROTOCOL *Protocol = Probe.Interface;
+  CONST CHAR8 *State = "error", *Issue = NULL;
+
+  if (Probe.Status == EFI_NOT_FOUND || Probe.Status == EFI_UNSUPPORTED) {
+    State = "unavailable";
+    Issue = "global-string-protocol-not-found";
+  } else if (Probe.Status != EFI_SUCCESS) {
+    Issue = "global-string-lookup-failed";
+  } else if (Protocol == NULL) {
+    Issue = "global-string-interface-null";
+  } else if (!ReadableProtocol (Map, Protocol, sizeof *Protocol)) {
+    Issue = "global-string-interface-unreadable";
+  } else if (!ReadableProtocolCode (Map, (CONST VOID *)(UINTN)Protocol->GetLanguages)) {
+    Issue = "global-get-languages-unreadable";
+  } else {
+    State = "available";
+  }
+
+  Out (Output, ",\"string_service\":{\"scope\":\"global\",\"state\":\"%a\",\"locate_status\":", State);
+  JsonStatus (Output, Probe.Status);
+  if (Issue != NULL) {
+    Out (Output, ",\"reason\":\"%a\"", Issue);
+  }
+  Out (Output, "},\"string_languages\":[");
   for (Index = 0; Index < Count && !EFI_ERROR (Output->Status); Index++) {
     Out (Output, "%a{\"id\":%u", Index == 0 ? "" : ",", Index);
     if (!EFI_ERROR (Output->Status)) {
-      WriteHandleLanguages (Output, &Entries[Index], StringsBit, Map, GetInterface);
+      WriteHandleLanguages (Output, &Entries[Index], StringsBit, Map, Protocol, State, Issue);
     }
     Out (Output, "}");
   }

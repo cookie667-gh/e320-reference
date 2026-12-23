@@ -76,7 +76,14 @@ WriteProtocolProbes (JSON_OUTPUT *Output)
   for (Index = 0; Index < ARRAY_SIZE (Probes); Index++) {
     Out (Output, "%a{\"name\":\"%a\",\"guid\":\"%g\",\"status\":", Index ? "," : "",
          Probes[Index].Name, Probes[Index].Guid);
-    JsonStatus (Output, gBS->LocateProtocol (Probes[Index].Guid, NULL, &Interface));
+#if INSPECTOR_HII_LANGUAGES
+    if (Probes[Index].Guid == &gEfiHiiStringProtocolGuid) {
+      JsonStatus (Output, Output->StringService.Status);
+    } else
+#endif
+    {
+      JsonStatus (Output, gBS->LocateProtocol (Probes[Index].Guid, NULL, &Interface));
+    }
     Out (Output, "}");
   }
   Out (Output, "]");

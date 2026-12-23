@@ -29,7 +29,7 @@ Für einen zusätzlichen Host-Build des Sprachprofils:
 E320_BUILD_LANGUAGE_INVENTORY=1 efi/tools/build.sh ../edk2 ../e320-artifacts
 ```
 
-Der optionale Build erzeugt zusätzlich `E320Inspector-Languages.efi`. Im JSON hat er `profile: "passive-languages"` und ergänzt `hii.string_languages`. Die USB- und Speicherbestätigung entspricht dem passiven Profil. Die Abfragen und die JSON-Daten wurden ausschließlich mit Host-Fixtures und statischer Prüfung verifiziert. Ein E320-Start des Sprachprofils ist ungeprüft. [Voraussetzungen und Ausgabefelder](HII-INVENTORY.md#optionale-sprachinventur-v03) · [Prüfbericht](../artifacts/hii-language-inventory/v0.3/README.md)
+Der optionale Build erzeugt zusätzlich `E320Inspector-Languages.efi`. Im JSON hat er `profile: "passive-languages"` und ergänzt `hii.string_service` und `hii.string_languages`. Ein global aufgelöster String-Dienst fragt Sprachcodes für bestätigte ALL- und STRINGS-Mitglieder ab. Die USB- und Speicherbestätigung entspricht dem passiven Profil. Die Abfragen und die JSON-Daten wurden ausschließlich mit Host-Fixtures und statischer Prüfung verifiziert. Ein E320-Start des Sprachprofils ist ungeprüft. [Voraussetzungen und Ausgabefelder](HII-INVENTORY.md#optionale-sprachinventur-v05) · [Prüfbericht](../artifacts/hii-language-inventory/v0.5/README.md)
 
 ## Vorbereitung des Datenträgers
 

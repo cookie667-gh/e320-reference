@@ -14,11 +14,13 @@ typedef enum {
   Simple, Retry, Unterminated, BadCode, SecondaryCodes, InvalidLanguage, InvalidRequired,
   Oversize, InconsistentSuccess, RetryLimit, Missing, ErrorThenGood, UnknownOwner, MissingType,
   SecondaryMismatch, SecondaryUnterminated, AmbiguousPrimary, SecondaryRetry, TooManyCodes,
-  NonExecutable, CapacityViolation, SecondaryMissing, EmptySecondary, RetryShrank, DataAfterNul
+  NonExecutable, CapacityViolation, SecondaryMissing, EmptySecondary, RetryShrank, DataAfterNul,
+  SeveralHandles, MissingAll, UnconfirmedQuery, BadInterface, NullInterface, LocateError,
+  EmptyInventory, NullHandle
 } TEST_CASE;
 
 STATIC TEST_CASE mCase;
-STATIC UINTN mProbes, mLanguages, mSecondary, mWrites;
+STATIC UINTN mLocates, mLanguages, mSecondary, mWrites;
 STATIC EFI_HII_STRING_PROTOCOL mProtocol;
 STATIC EFI_HANDLE mOwner = (EFI_HANDLE)(UINTN)1;
 STATIC EFI_HII_HANDLE mFirst = (EFI_HII_HANDLE)(UINTN)2;
@@ -143,10 +145,10 @@ Respond (CHAR8 *Buffer, UINTN *Size, CONST CHAR8 *Text, BOOLEAN KeepCapacity)
 STATIC EFI_STATUS EFIAPI
 FixtureLanguages (CONST EFI_HII_STRING_PROTOCOL *This, EFI_HII_HANDLE Handle, CHAR8 *Buffer, UINTN *Size)
 {
-  assert (This == &mProtocol && (Handle == mFirst || Handle == mSecond) && Buffer != NULL && *Size <= 1024);
+  assert (This == &mProtocol && Buffer != NULL && Size != NULL && *Size <= 1024);
+  assert (Handle == ((mCase == ErrorThenGood || mCase == SeveralHandles) && mLanguages == 1 ? mSecond : mFirst));
   mLanguages++;
   if (Handle == mSecond) {
-    assert (mCase == ErrorThenGood);
     return Respond (Buffer, Size, "ja-JP", FALSE);
   }
   switch (mCase) {
@@ -209,7 +211,8 @@ STATIC EFI_STATUS EFIAPI
 FixtureSecondary (CONST EFI_HII_STRING_PROTOCOL *This, EFI_HII_HANDLE Handle, CONST CHAR8 *Primary,
                   CHAR8 *Buffer, UINTN *Size)
 {
-  assert (This == &mProtocol && (Handle == mFirst || Handle == mSecond) && Size != NULL);
+  assert (This == &mProtocol && Primary != NULL && Buffer != NULL && Size != NULL && *Size <= 1024);
+  assert (Handle == (mCase == ErrorThenGood || (mCase == SeveralHandles && mSecondary == 1) ? mSecond : mFirst));
   mSecondary++;
   switch (mCase) {
     case SecondaryCodes:
@@ -233,30 +236,51 @@ FixtureSecondary (CONST EFI_HII_STRING_PROTOCOL *This, EFI_HII_HANDLE Handle, CO
       assert (strcmp (Primary, "en-US") == 0);
       return Respond (Buffer, Size, "ko-KR", FALSE);
     case SecondaryUnterminated:
+      assert (strcmp (Primary, "en-US") == 0);
       memset (Buffer, 'a', *Size);
       return EFI_SUCCESS;
     case AmbiguousPrimary:
       assert (strcmp (Primary, "en") == 0);
       return Respond (Buffer, Size, "", FALSE);
     default:
-      if (mCase == ErrorThenGood) {
-        assert (Handle == mSecond && strcmp (Primary, "ja-JP") == 0);
-      }
+      assert (strcmp (Primary, Handle == mSecond ? "ja-JP" : mCase == Retry ? LONG_TAG : "en-US") == 0);
       return EFI_INVALID_LANGUAGE;
   }
 }
 
 STATIC EFI_STATUS EFIAPI
-FixtureHandleProtocol (EFI_HANDLE Handle, EFI_GUID *Guid, VOID **Interface)
+RejectHandleProtocol (EFI_HANDLE Handle, EFI_GUID *Guid, VOID **Interface)
 {
-  assert (Handle == mOwner && Guid == &gEfiHiiStringProtocolGuid);
-  mProbes++;
-  if (mCase == Missing) {
-    return EFI_UNSUPPORTED;
-  }
-  *Interface = &mProtocol;
-  return EFI_SUCCESS;
+  abort ();
 }
+
+STATIC EFI_STATUS EFIAPI
+FixtureLocateProtocol (EFI_GUID *Guid, VOID *Registration, VOID **Interface)
+{
+  assert (Guid == &gEfiHiiStringProtocolGuid && Registration == NULL && Interface != NULL && *Interface == NULL);
+  mLocates++;
+  assert (mLocates == 1);
+  switch (mCase) {
+    case Missing:
+      return EFI_NOT_FOUND;
+    case LocateError:
+      return EFI_DEVICE_ERROR;
+    case NullInterface:
+      return EFI_SUCCESS;
+    case BadInterface:
+      *Interface = (VOID *)(UINTN)(MAX_UINTN - 3);
+      return EFI_SUCCESS;
+    default:
+      *Interface = &mProtocol;
+      return EFI_SUCCESS;
+  }
+}
+
+STATIC EFI_BOOT_SERVICES mBootServices = {
+  .HandleProtocol = RejectHandleProtocol,
+  .LocateProtocol = FixtureLocateProtocol,
+};
+EFI_BOOT_SERVICES *gBS = &mBootServices;
 
 int
 main (void)
@@ -264,21 +288,25 @@ main (void)
   STATIC CONST struct {
     TEST_CASE Case;
     CONST CHAR8 *Name;
-    UINTN Probes, Languages, Secondary;
+    UINTN Languages, Secondary;
   } Cases[] = {
-    {Simple, "simple", 1, 1, 1}, {Retry, "retry", 1, 2, 1},
-    {Unterminated, "unterminated", 1, 1, 0}, {BadCode, "bad-code", 1, 1, 0},
-    {SecondaryCodes, "secondary", 1, 1, 2}, {InvalidLanguage, "invalid-language", 1, 1, 1},
-    {InvalidRequired, "invalid-required", 1, 1, 0}, {Oversize, "oversize", 1, 1, 0},
-    {InconsistentSuccess, "inconsistent-success", 1, 1, 0}, {RetryLimit, "retry-limit", 1, 2, 0},
-    {Missing, "missing", 1, 0, 0}, {ErrorThenGood, "error-then-good", 2, 2, 1},
-    {UnknownOwner, "unknown-owner", 0, 0, 0}, {MissingType, "missing-type", 1, 0, 0},
-    {SecondaryMismatch, "secondary-mismatch", 1, 1, 1}, {SecondaryUnterminated, "secondary-unterminated", 1, 1, 1},
-    {AmbiguousPrimary, "ambiguous-primary", 1, 1, 1}, {SecondaryRetry, "secondary-retry", 1, 2, 2},
-    {TooManyCodes, "too-many", 1, 2, 0}, {NonExecutable, "non-executable", 1, 0, 0},
-    {CapacityViolation, "capacity-violation", 1, 1, 0}, {SecondaryMissing, "secondary-missing", 1, 1, 0},
-    {EmptySecondary, "secondary-empty", 1, 1, 2},
-    {RetryShrank, "retry-shrank", 1, 2, 0}, {DataAfterNul, "data-after-nul", 1, 1, 0}
+    {Simple, "simple", 1, 1}, {Retry, "retry", 2, 1},
+    {Unterminated, "unterminated", 1, 0}, {BadCode, "bad-code", 1, 0},
+    {SecondaryCodes, "secondary", 1, 2}, {InvalidLanguage, "invalid-language", 1, 1},
+    {InvalidRequired, "invalid-required", 1, 0}, {Oversize, "oversize", 1, 0},
+    {InconsistentSuccess, "inconsistent-success", 1, 0}, {RetryLimit, "retry-limit", 2, 0},
+    {Missing, "missing", 0, 0}, {ErrorThenGood, "error-then-good", 2, 1},
+    {UnknownOwner, "unknown-owner", 1, 1}, {MissingType, "missing-type", 0, 0},
+    {SecondaryMismatch, "secondary-mismatch", 1, 1}, {SecondaryUnterminated, "secondary-unterminated", 1, 1},
+    {AmbiguousPrimary, "ambiguous-primary", 1, 1}, {SecondaryRetry, "secondary-retry", 2, 2},
+    {TooManyCodes, "too-many", 2, 0}, {NonExecutable, "non-executable", 0, 0},
+    {CapacityViolation, "capacity-violation", 1, 0}, {SecondaryMissing, "secondary-missing", 1, 0},
+    {EmptySecondary, "secondary-empty", 1, 2},
+    {RetryShrank, "retry-shrank", 2, 0}, {DataAfterNul, "data-after-nul", 1, 0},
+    {SeveralHandles, "several-handles", 2, 2}, {MissingAll, "missing-all", 0, 0},
+    {UnconfirmedQuery, "unconfirmed-query", 0, 0}, {BadInterface, "bad-interface", 0, 0},
+    {NullInterface, "null-interface", 0, 0}, {LocateError, "locate-error", 0, 0},
+    {EmptyInventory, "empty-inventory", 0, 0}, {NullHandle, "null-handle", 0, 0}
   };
   EFI_MEMORY_DESCRIPTOR Descriptors[] = {
     {.Type = EfiBootServicesData, .PhysicalStart = (UINTN)&mProtocol, .NumberOfPages = 1},
@@ -289,22 +317,33 @@ main (void)
   UINTN Index;
   for (Index = 0; Index < ARRAY_SIZE (Cases); Index++) {
     HII_ENTRY Entries[] = {{mFirst, 4, TRUE, EFI_SUCCESS, mOwner}, {mSecond, 4, TRUE, EFI_SUCCESS, mOwner}};
-    JSON_OUTPUT Output = {NULL, EFI_SUCCESS};
+    JSON_OUTPUT Output = {.Status = EFI_SUCCESS};
+    UINTN Count = 1;
     mCase = Cases[Index].Case;
     mProtocol = (EFI_HII_STRING_PROTOCOL){RejectNew, RejectGet, RejectSet, FixtureLanguages, FixtureSecondary};
-    mProbes = mLanguages = mSecondary = mWrites = 0;
+    mLocates = mLanguages = mSecondary = mWrites = 0;
     Descriptors[1].Attribute = mCase == NonExecutable ? EFI_MEMORY_XP : 0;
     if (mCase == UnknownOwner) {
       Entries[0].DriverStatus = EFI_DEVICE_ERROR;
+      Entries[0].DriverHandle = NULL;
     } else if (mCase == MissingType) {
       Entries[0].Types = 0;
     } else if (mCase == SecondaryMissing) {
       mProtocol.GetSecondaryLanguages = NULL;
+    } else if (mCase == MissingAll) {
+      Entries[0].InAll = FALSE;
+    } else if (mCase == NullHandle) {
+      Entries[0].Handle = NULL;
+    } else if (mCase == EmptyInventory) {
+      Count = 0;
+    } else if (mCase == SeveralHandles || mCase == ErrorThenGood || mCase == Missing) {
+      Count = 2;
     }
+    Output.StringService = LocateHiiString (gBS->LocateProtocol);
     printf ("{\"case\":\"%s\"", Cases[Index].Name);
-    WriteHiiLanguages (&Output, Entries, mCase == ErrorThenGood ? 2 : 1, 4, &Map, FixtureHandleProtocol);
+    WriteHiiLanguages (&Output, Entries, Count, mCase == UnconfirmedQuery ? 0 : 4, &Map);
     puts ("}");
-    assert (mProbes == Cases[Index].Probes && mLanguages == Cases[Index].Languages &&
+    assert (mLocates == 1 && mLanguages == Cases[Index].Languages &&
             mSecondary == Cases[Index].Secondary && mWrites > 0);
   }
   return 0;

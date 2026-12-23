@@ -5,8 +5,16 @@
 #include <Protocol/SimpleFileSystem.h>
 
 typedef struct {
+  EFI_STATUS Status;
+  VOID *Interface;
+} HII_PROTOCOL_PROBE;
+
+typedef struct {
   EFI_FILE_PROTOCOL *File;
   EFI_STATUS Status;
+#if INSPECTOR_HII_LANGUAGES
+  HII_PROTOCOL_PROBE StringService;
+#endif
 } JSON_OUTPUT;
 
 typedef struct {

@@ -28,11 +28,13 @@ class HiiLanguagesHostTests(unittest.TestCase):
             check=True,
         )
         result = subprocess.run([binary], check=True, text=True, capture_output=True)
-        cls.reports = {record["case"]: record["string_languages"]
-                       for record in map(json.loads, result.stdout.splitlines())}
+        cls.reports = {record["case"]: record for record in map(json.loads, result.stdout.splitlines())}
 
     def row(self, case):
-        return self.reports[case][0]
+        return self.reports[case]["string_languages"][0]
+
+    def service(self, case):
+        return self.reports[case]["string_service"]
 
     def test_success_and_retry(self):
         self.assertEqual(self.row("simple")["codes"], ["en-US"])
@@ -81,24 +83,54 @@ class HiiLanguagesHostTests(unittest.TestCase):
                 self.assertTrue(row["codes"])
                 self.assertTrue(all(item["codes"] is None for item in row["secondary"]))
 
-    def test_owner_membership_and_protocol_guards(self):
-        for case, presence, reason in [
-            ("missing", False, "protocol-absent-on-owner"),
-            ("unknown-owner", None, "owner-unverified"),
-            ("missing-type", True, "strings-membership-unverified"),
-            ("non-executable", True, "language-interface-unreadable"),
+    def test_global_probe_status_is_separate_from_handle_rows(self):
+        for case, state, status, reason in [
+            ("simple", "available", "0x0000000000000000", None),
+            ("missing", "unavailable", "0x800000000000000e", "global-string-protocol-not-found"),
+            ("bad-interface", "error", "0x0000000000000000", "global-string-interface-unreadable"),
+            ("null-interface", "error", "0x0000000000000000", "global-string-interface-null"),
+            ("locate-error", "error", "0x8000000000000007", "global-string-lookup-failed"),
+            ("non-executable", "error", "0x0000000000000000", "global-get-languages-unreadable"),
         ]:
             with self.subTest(case=case):
+                service = self.service(case)
+                self.assertEqual(service["scope"], "global")
+                self.assertEqual((service["state"], service["locate_status"]["code"]), (state, status))
+                self.assertEqual(service.get("reason"), reason)
+                for row in self.reports[case]["string_languages"]:
+                    self.assertNotIn("protocol_present", row)
+                    self.assertNotIn("protocol_status", row)
+                    if reason is not None:
+                        self.assertEqual((row["state"], row["reason"]), (state, reason))
+                        self.assertEqual(row["get_languages_status"]["code"], "0x8000000000000013")
+                        self.assertIsNone(row["codes"])
+                        self.assertEqual(row["secondary"], [])
+        self.assertEqual(len(self.reports["missing"]["string_languages"]), 2)
+        self.assertEqual(self.service("empty-inventory")["state"], "available")
+        self.assertEqual(self.reports["empty-inventory"]["string_languages"], [])
+
+    def test_only_confirmed_hii_members_are_queried(self):
+        for case in ("missing-type", "missing-all", "unconfirmed-query", "null-handle"):
+            with self.subTest(case=case):
                 row = self.row(case)
-                self.assertEqual((row["protocol_present"], row["reason"]), (presence, reason))
+                self.assertEqual(self.service(case)["state"], "available")
+                self.assertEqual((row["state"], row["reason"]), ("unavailable", "all-or-strings-membership-unverified"))
                 self.assertIsNone(row["codes"])
                 self.assertEqual(row["get_languages_status"]["code"], "0x8000000000000013")
+        self.assertEqual(self.row("unknown-owner")["codes"], ["en-US"])
+
+    def test_shared_global_interface_uses_each_hii_handle(self):
+        first, second = self.reports["several-handles"]["string_languages"]
+        self.assertEqual((first["id"], first["state"], first["codes"]), (0, "complete", ["en-US"]))
+        self.assertEqual((second["id"], second["state"], second["codes"]), (1, "complete", ["ja-JP"]))
+        self.assertEqual(first["secondary"][0]["primary"], "en-US")
+        self.assertEqual(second["secondary"][0]["primary"], "ja-JP")
 
     def test_single_handle_failure_isolated(self):
-        first, second = self.reports["error-then-good"]
+        first, second = self.reports["error-then-good"]["string_languages"]
         self.assertEqual((first["id"], first["state"], first["codes"]), (0, "error", None))
         self.assertEqual((second["id"], second["state"], second["codes"]), (1, "complete", ["ja-JP"]))
-        self.assertEqual(len(self.reports), 25)
+        self.assertEqual(len(self.reports), 33)
 
 
 if __name__ == "__main__":

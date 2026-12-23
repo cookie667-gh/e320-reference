@@ -232,8 +232,16 @@ WriteSources (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable)
   VOID *Interface;
   Out (Output, ",\"protocols\":[");
   for (Index = 0; Index < ARRAY_SIZE (mProtocols); Index++) {
-    Interface = NULL;
-    Status = gBS->LocateProtocol (mProtocols[Index].Guid, NULL, &Interface);
+#if INSPECTOR_HII_LANGUAGES
+    if (mProtocols[Index].Guid == &gEfiHiiStringProtocolGuid) {
+      Status = Output->StringService.Status;
+      Interface = Output->StringService.Interface;
+    } else
+#endif
+    {
+      Interface = NULL;
+      Status = gBS->LocateProtocol (mProtocols[Index].Guid, NULL, &Interface);
+    }
     if (Index != 0) {
       Out (Output, ",");
     }
@@ -447,7 +455,12 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
   WriteSources (Output, SystemTable);
   Out (Output, ",\"lists\":[");
   Images.Count = 0;
+#if INSPECTOR_HII_LANGUAGES
+  Images.Map = Count != 0 || (Output->StringService.Status == EFI_SUCCESS && Output->StringService.Interface != NULL) ?
+               MemorySnapshot () : (MEMORY_SNAPSHOT) {0};
+#else
   Images.Map = Count != 0 ? MemorySnapshot () : (MEMORY_SNAPSHOT) {0};
+#endif
   for (Index = 0; Index < Count && !EFI_ERROR (Output->Status); Index++) {
     UINT32 Types = Entries[Index].Types;
     CONST CHAR8 *Separator = "";
@@ -501,7 +514,9 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
 #if INSPECTOR_HII_LANGUAGES
   Out (Output, "]");
   if (!EFI_ERROR (Output->Status)) {
-    WriteHiiLanguages (Output, Entries, Count, 1U << HII_STRINGS_INDEX, &Images.Map, gBS->HandleProtocol);
+    UINT32 StringsBit = All.Status == EFI_SUCCESS && Queries[HII_STRINGS_INDEX].Status == EFI_SUCCESS ?
+                        1U << HII_STRINGS_INDEX : 0;
+    WriteHiiLanguages (Output, Entries, Count, StringsBit, &Images.Map);
   }
 #endif
   if (Images.Map.Buffer != NULL) {

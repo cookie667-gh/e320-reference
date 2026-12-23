@@ -6,11 +6,6 @@
 #include <Protocol/LoadedImage.h>
 
 typedef struct {
-  EFI_STATUS Status;
-  VOID *Interface;
-} HII_PROTOCOL_PROBE;
-
-typedef struct {
   CONST CHAR8 *State;
   CONST CHAR8 *Via;
   CONST CHAR8 *Reason;

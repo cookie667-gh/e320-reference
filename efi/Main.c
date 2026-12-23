@@ -1,4 +1,7 @@
 #include "Inspector.h"
+#if INSPECTOR_HII_LANGUAGES
+#include "HiiLanguages.h"
+#endif
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -68,7 +71,7 @@ UefiMain (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   Print (L"USB FAT boot volume detected. Confirm that it is your external USB drive.\n");
   Print (L"Passive profile. HII handles are inventoried. HII package export is disabled.\n");
 #if INSPECTOR_HII_LANGUAGES
-  Print (L"Optional HII language inventory is enabled for verified package owners.\n");
+  Print (L"Optional HII language inventory is enabled for validated HII package lists.\n");
 #endif
   Print (L"Press S to save a report with variable contents, or any other key to exit.\n");
   Status = ReadKey (SystemTable, &Key);
@@ -93,6 +96,9 @@ UefiMain (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
   Output.File = Report;
   Output.Status = EFI_SUCCESS;
+#if INSPECTOR_HII_LANGUAGES
+  Output.StringService = LocateHiiString (gBS->LocateProtocol);
+#endif
   Print (L"Reading platform, HII and variable information.\n");
   Out (&Output, "{\"schema\":\"e320.inspector.report\",\"version\":1,\"profile\":\"%a\",",
        INSPECTOR_HII_LANGUAGES ? "passive-languages" : INSPECTOR_VM_EXPORT ? "ovmf-tcg-export" : "passive");

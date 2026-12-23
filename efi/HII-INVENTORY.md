@@ -37,6 +37,8 @@ Jede Inventurzeile ergänzt `driver_association.image_association`. Das äußere
 
 Gerätepfad-, Loaded-Image-Device-Path- und Component-Name-2-Protokolle auf dem HII-zugeordneten EFI-Handle bleiben Präsenzsignale. Ein Device Path beschreibt einen Pfad. `GetDriverName()` wäre ein Aufruf in den Treibercode. Controller-Zuordnungen aus offenen Protokollen sowie `ParentHandle` und `DeviceHandle` eines Images beschreiben andere Beziehungen. Der Inspector zieht daraus keine Zuordnung zum HII-Publisher. Er gibt weder Pointer, Handlewerte, Gerätepfade, Seriennummern noch beliebige Firmwaredatei-GUIDs aus. [Driver Binding](https://github.com/tianocore/edk2/blob/46548b1adac82211d8d11da12dd914f41e7aa775/MdePkg/Include/Protocol/DriverBinding.h#L169-L193) · [Loaded Image](https://github.com/tianocore/edk2/blob/46548b1adac82211d8d11da12dd914f41e7aa775/MdePkg/Include/Protocol/LoadedImage.h#L36-L74) · [Lenovo-Befund und Tests](../artifacts/hii-driver-correlation/v0.1/README.md)
 
+**Ergänzung zum Lenovo-Advanced-Publisher.** Die Offline-Analyse des privaten 16-Byte-Interfaces belegt, dass sein letzter Eintrag exakt den von Advanced registrierten HII-Handle enthält. Zusammen mit der Rückzuordnung aus der HII-Datenbank ist die Firmware-Implementierung damit eindeutig. Der Datenblock liefert keinen Verweis auf das ursprüngliche ImageHandle. Der vorhandene Inspector wertet diese Lenovo-Schnittstelle weiterhin nicht aus. [Metadatenprotokoll und Belege](../artifacts/hii-advanced-metadata/v0.1/README.md)
+
 ## Erkannte Schnittstellen
 
 - **HII Database** (`EFI_HII_DATABASE_PROTOCOL`). Der Inspector verwendet `ListPackageLists()` und `GetPackageListHandle()`.

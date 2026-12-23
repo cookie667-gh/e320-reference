@@ -1,5 +1,6 @@
 #include "Inspector.h"
 #include "HiiImage.h"
+#include "HiiAdvanced.h"
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -45,12 +46,6 @@ STATIC CONST HII_PACKAGE_TYPE mTypes[] = {
   {EFI_HII_PACKAGE_KEYBOARD_LAYOUT, "keyboard_layout"},
   {EFI_HII_PACKAGE_ANIMATIONS, "animations"},
 };
-
-typedef struct {
-  EFI_HII_HANDLE Handle;
-  UINT32 Types;
-  BOOLEAN InAll;
-} HII_ENTRY;
 
 typedef struct {
   EFI_STATUS Status;
@@ -281,7 +276,7 @@ WriteImageLink (JSON_OUTPUT *Output, EFI_HANDLE Driver, HII_PROTOCOL_PROBE Bindi
 
 STATIC VOID
 WriteDriver (JSON_OUTPUT *Output, EFI_HII_DATABASE_PROTOCOL *Database, EFI_STATUS DatabaseStatus,
-             EFI_HII_HANDLE Handle, HII_IMAGES *Images)
+             HII_ENTRY *Entry, HII_IMAGES *Images)
 {
   EFI_HANDLE Driver = NULL;
   VOID *Interface = NULL;
@@ -290,8 +285,10 @@ WriteDriver (JSON_OUTPUT *Output, EFI_HII_DATABASE_PROTOCOL *Database, EFI_STATU
   UINTN Index;
   if (!EFI_ERROR (Status)) {
     Status = Database->GetPackageListHandle == NULL ? EFI_UNSUPPORTED :
-      Database->GetPackageListHandle (Database, Handle, &Driver);
+      Database->GetPackageListHandle (Database, Entry->Handle, &Driver);
   }
+  Entry->DriverStatus = Status;
+  Entry->DriverHandle = EFI_ERROR (Status) ? NULL : Driver;
   Out (Output, ",\"driver_status\":");
   JsonStatus (Output, Status);
   Out (Output, ",\"driver_association\":{\"state\":\"%a\",\"protocols\":",
@@ -445,7 +442,6 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
   Images.Count = 0;
   Images.Map = Count != 0 ? MemorySnapshot () : (MEMORY_SNAPSHOT) {0};
   for (Index = 0; Index < Count && !EFI_ERROR (Output->Status); Index++) {
-    EFI_HII_HANDLE Handle = Entries[Index].Handle;
     UINT32 Types = Entries[Index].Types;
     CONST CHAR8 *Separator = "";
     Out (Output, "%a{\"id\":%u,\"all_member\":%a,\"forms\":%a,\"package_types\":[",
@@ -458,7 +454,7 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
       }
     }
     Out (Output, "]");
-    WriteDriver (Output, Database, Status, Handle, &Images);
+    WriteDriver (Output, Database, Status, &Entries[Index], &Images);
 #if INSPECTOR_VM_EXPORT
     // Keep the VM export scope limited to ALL, with FORMS as the original fallback.
     if ((!EFI_ERROR (All.Status) && Entries[Index].InAll) ||
@@ -468,7 +464,7 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
       CHAR16 FileName[24];
       EFI_STATUS ExportStatus, FileStatus = EFI_NOT_STARTED;
       ExportStatus = Database->ExportPackageLists == NULL ? EFI_UNSUPPORTED :
-        Export (Database, Handle, Remaining, &Package, &Size);
+        Export (Database, Entries[Index].Handle, Remaining, &Package, &Size);
       if (!EFI_ERROR (ExportStatus)) {
         UnicodeSPrint (FileName, sizeof FileName, L"HII-%04u.bin", Index);
         Remaining -= Size;
@@ -498,5 +494,13 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
   if (Images.Map.Buffer != NULL) {
     FreePool (Images.Map.Buffer);
   }
-  Out (Output, "]}");
+  Out (Output, "]");
+#if !INSPECTOR_VM_EXPORT
+  if (!EFI_ERROR (Output->Status)) {
+    Out (Output, ",\"lenovo_advanced\":");
+    WriteLenovoAdvanced (Output, Entries, Count, KnownCount (All) && !Truncated && !TypeOnly,
+                         gBS->LocateHandleBuffer, gBS->HandleProtocol);
+  }
+#endif
+  Out (Output, "}");
 }

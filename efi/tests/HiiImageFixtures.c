@@ -118,6 +118,8 @@ CheckPaths (CONST MEMORY_SNAPSHOT *Map)
   return EFI_SUCCESS;
 }
 
+EFI_STATUS CheckAdvancedFixtures (VOID);
+
 EFI_STATUS EFIAPI
 UefiMain (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 {
@@ -125,6 +127,9 @@ UefiMain (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   EFI_STATUS Status = CheckAssociations (&Map);
   if (!EFI_ERROR (Status)) {
     Status = CheckPaths (&Map);
+  }
+  if (!EFI_ERROR (Status)) {
+    Status = CheckAdvancedFixtures ();
   }
   if (!EFI_ERROR (Status)) {
     Print (L"E320_DRIVER_COMPLETE\n");

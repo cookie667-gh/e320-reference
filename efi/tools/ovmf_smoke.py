@@ -97,6 +97,7 @@ def run_smoke(args):
             *(f"path-{index}" for index in range(6)),
         } and len(cases) == 17
         print("PASS driver correlation fixtures:", ", ".join(cases))
+        check_advanced_fixtures(output)
         return
     if args.non_usb:
         listing = subprocess.run(["mdir", "-i", media, "::/"], check=True, capture_output=True, text=True)
@@ -143,10 +144,55 @@ def run_smoke(args):
           "raw captures", len(list(report_dir.glob("*.bin"))))
 
 
+def advanced_expected(status, *, inventory_id=None, instances=None, matches=None,
+                      complete=True, lookup="success", interface="not-checked", reverse="not-checked"):
+    return {
+        "status": status, "inventory_id": inventory_id, "instance_count": instances, "match_count": matches,
+        "inventory_complete": complete,
+        "checks": {"protocol_lookup": lookup, "interface": interface, "hii_reverse": reverse},
+    }
+
+
+def check_advanced_fixtures(output):
+    expected = {
+        "absent": advanced_expected("not-found", instances=0, lookup="not-found"),
+        "confirmed": advanced_expected("confirmed", inventory_id=1, instances=1, matches=1,
+                                       interface="valid", reverse="match"),
+        "unknown-hii": advanced_expected("unmatched", instances=1, matches=0, interface="valid"),
+        "multiple-publishers": advanced_expected("ambiguous", instances=2),
+        "bad-pointer": advanced_expected("unresolved", instances=1, interface="unreadable"),
+        "reverse-error": advanced_expected("unresolved", instances=1, matches=1,
+                                           interface="valid", reverse="error"),
+        "duplicate-rows": advanced_expected("ambiguous", instances=1, matches=2, interface="valid"),
+        "wrong-owner": advanced_expected("unresolved", instances=1, matches=1,
+                                         interface="valid", reverse="different-efi-handle"),
+        "partial-inventory": advanced_expected("unresolved", instances=1, matches=0,
+                                                complete=False, interface="valid"),
+        "bad-layout": advanced_expected("unresolved", instances=1, interface="invalid-layout"),
+        "null-hii": advanced_expected("unresolved", instances=1, interface="null-hii-handle"),
+        "lookup-error": advanced_expected("unresolved", lookup="error"),
+        "interface-error": advanced_expected("unresolved", instances=1, interface="error"),
+        "null-reverse-owner": advanced_expected("unresolved", instances=1, matches=1,
+                                                interface="valid", reverse="no-efi-handle"),
+    }
+    observed = {}
+    for line in output.splitlines():
+        if line.startswith(b"E320_ADVANCED_CASE "):
+            _, name, payload = line.decode("ascii").split(" ", 2)
+            assert name not in observed
+            observed[name] = json.loads(payload)
+    # Exact canonical comparison rejects extra fields and non-boolean flag types.
+    assert json.dumps(observed, sort_keys=True) == json.dumps(expected, sort_keys=True)
+    print("PASS Lenovo Advanced fixtures (sanitized JSON):", ", ".join(observed))
+
+
 def check_inventory(report):
     hii = report["hii"]
     assert hii["inventory_version"] == 2 and not hii["truncated"]
     assert not hii["type_only_handles_observed"]
+    if report["profile"] == "passive":
+        assert hii["lenovo_advanced"] == advanced_expected("not-found", instances=0, lookup="not-found")
+        print("PASS stock OVMF reports Lenovo Advanced protocol absent")
     entries = hii["lists"]
     assert hii["observed_handle_count"] == len(entries)
     assert all(entry["all_member"] for entry in entries)

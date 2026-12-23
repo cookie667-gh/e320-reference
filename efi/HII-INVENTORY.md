@@ -37,7 +37,23 @@ Jede Inventurzeile ergänzt `driver_association.image_association`. Das äußere
 
 Gerätepfad-, Loaded-Image-Device-Path- und Component-Name-2-Protokolle auf dem HII-zugeordneten EFI-Handle bleiben Präsenzsignale. Ein Device Path beschreibt einen Pfad. `GetDriverName()` wäre ein Aufruf in den Treibercode. Controller-Zuordnungen aus offenen Protokollen sowie `ParentHandle` und `DeviceHandle` eines Images beschreiben andere Beziehungen. Der Inspector zieht daraus keine Zuordnung zum HII-Publisher. Er gibt weder Pointer, Handlewerte, Gerätepfade, Seriennummern noch beliebige Firmwaredatei-GUIDs aus. [Driver Binding](https://github.com/tianocore/edk2/blob/46548b1adac82211d8d11da12dd914f41e7aa775/MdePkg/Include/Protocol/DriverBinding.h#L169-L193) · [Loaded Image](https://github.com/tianocore/edk2/blob/46548b1adac82211d8d11da12dd914f41e7aa775/MdePkg/Include/Protocol/LoadedImage.h#L36-L74) · [Lenovo-Befund und Tests](../artifacts/hii-driver-correlation/v0.1/README.md)
 
-**Ergänzung zum Lenovo-Advanced-Publisher.** Die Offline-Analyse des privaten 16-Byte-Interfaces belegt, dass sein letzter Eintrag exakt den von Advanced registrierten HII-Handle enthält. Zusammen mit der Rückzuordnung aus der HII-Datenbank ist die Firmware-Implementierung damit eindeutig. Der Datenblock liefert keinen Verweis auf das ursprüngliche ImageHandle. Der vorhandene Inspector wertet diese Lenovo-Schnittstelle weiterhin nicht aus. [Metadatenprotokoll und Belege](../artifacts/hii-advanced-metadata/v0.1/README.md)
+## Lenovo-Advanced-Metadaten
+
+Der passive Inspector ergänzt `hii.lenovo_advanced`. Auf Schema-Version 1 und Inventur-Version 2 kommen ausschließlich zusätzliche Felder hinzu. Die Prüfung basiert auf dem in 8NET37WW v1.21 rekonstruierten Interface `821D8B77-246D-4E96-8E10-3467D56AB1BA`. Sie erkennt eine passende Protokollinstanz und bestätigt damit eine Inventurzeile. Das ursprüngliche Loaded-Image-Handle und die Identität des tatsächlich gestarteten BIOS-Builds gehen aus dieser Zuordnung nicht hervor. [Statische Firmware-Belege](../artifacts/hii-advanced-metadata/v0.1/README.md)
+
+1. `LocateHandleBuffer(ByProtocol)` sucht alle EFI-Handles mit der GUID. Nur bei genau einem verwendbaren Handle fragt `HandleProtocol()` den Datenzeiger ab.
+2. `ReadableProtocol()` verlangt, dass alle 16 Byte in einem zulässigen lesbaren Bereich der aktuellen UEFI-Speicherkarte liegen. Das Format wird anhand von `0x10` bei `+0x00` und dem bekannten Titel-Token `0x0002` bei `+0x04` geprüft. Der Code überspringt `+0x06`. Der HII-Wert bei `+0x08` dient ausschließlich als Vergleichswert innerhalb der Inventur.
+3. Pro Inventurzeile liegt das Ergebnis des ohnehin ausgeführten `GetPackageListHandle()` vor. Bestätigt wird nur ein eindeutiger Inventurtreffer mit erfolgreicher Rückzuordnung auf exakt das EFI-Handle, das die private Instanz veröffentlicht. Das Datenfeld liefert keinen neuen Aufrufparameter für die HII-Datenbank.
+
+| `status` | Bedeutung |
+| --- | --- |
+| `confirmed` | Genau eine Instanz, gültiges Layout, ein Treffer und bestätigtes EFI-Handle aus der Rückzuordnung. Nur dieser Zustand setzt die lokale `inventory_id`. |
+| `not-found` | Die Firmware meldet bei der GUID-Suche `EFI_NOT_FOUND`. |
+| `unmatched` | Gültige Instanz ohne Treffer bei verfügbarer, konsistenter ALL-Inventur. |
+| `ambiguous` | Mehr als ein gemeldetes Protokoll-Handle oder mehr als ein gleichwertiger Inventurtreffer. |
+| `unresolved` | Fehler oder unzureichende Daten, etwa unlesbarer Zeiger, unbekanntes Layout, unvollständige Inventur ohne Treffer oder fehlender bzw. abweichender EFI-Handle aus der Rückzuordnung. |
+
+`instance_count`, `match_count` und `inventory_complete` dokumentieren den Umfang der Abfragen. Ein nicht erhobener Zähler ist `null`. `checks` enthält feste Kategorien für GUID-Suche, Datenprüfung und HII-Rückzuordnung. Der Abschnitt enthält weder rohe Handlewerte noch Pointer, Titel-Tokens oder Interface-Bytes. Speicherkarte, Protokollabfrage und Inventur sind einzelne Momentaufnahmen. Die Bereichsprüfung bestätigt die Speichergrenze, nicht die Herkunft oder dauerhafte Gültigkeit einer beliebigen Instanz. [Ergebnis und Tests](../artifacts/hii-advanced-runtime/v0.1/README.md)
 
 ## Erkannte Schnittstellen
 

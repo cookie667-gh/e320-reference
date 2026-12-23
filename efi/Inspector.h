@@ -18,6 +18,9 @@ typedef struct {
 MEMORY_SNAPSHOT MemorySnapshot (VOID);
 BOOLEAN Readable (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer, UINTN Size);
 BOOLEAN ReadableProtocol (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer, UINTN Size);
+#if INSPECTOR_HII_LANGUAGES
+BOOLEAN ReadableProtocolCode (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer);
+#endif
 
 VOID EFIAPI Out (JSON_OUTPUT *Output, CONST CHAR8 *Format, ...);
 VOID JsonString (JSON_OUTPUT *Output, CONST CHAR16 *Text);

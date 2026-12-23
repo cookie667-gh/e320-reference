@@ -1,6 +1,12 @@
 #include "Inspector.h"
 #include "HiiImage.h"
 #include "HiiAdvanced.h"
+#if INSPECTOR_HII_LANGUAGES
+#if INSPECTOR_VM_EXPORT
+#error HII language inventory cannot be combined with package export
+#endif
+#include "HiiLanguages.h"
+#endif
 
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -25,6 +31,7 @@
 #include <Protocol/HiiString.h>
 #include <Protocol/LoadedImage.h>
 
+#define HII_STRINGS_INDEX 2
 #define HII_HANDLE_LIMIT 256
 #define HII_TABLE_LIMIT 1024
 #define HII_LIST_LIMIT (2U * 1024U * 1024U)
@@ -38,7 +45,7 @@ typedef struct {
 STATIC CONST HII_PACKAGE_TYPE mTypes[] = {
   {EFI_HII_PACKAGE_FORMS, "forms"},
   {EFI_HII_PACKAGE_TYPE_GUID, "guid"},
-  {EFI_HII_PACKAGE_STRINGS, "strings"},
+  [HII_STRINGS_INDEX] = {EFI_HII_PACKAGE_STRINGS, "strings"},
   {EFI_HII_PACKAGE_FONTS, "fonts"},
   {EFI_HII_PACKAGE_IMAGES, "images"},
   {EFI_HII_PACKAGE_SIMPLE_FONTS, "simple_fonts"},
@@ -491,10 +498,18 @@ WriteHii (JSON_OUTPUT *Output, CONST EFI_SYSTEM_TABLE *SystemTable, EFI_FILE_PRO
 #endif
     Out (Output, "}");
   }
+#if INSPECTOR_HII_LANGUAGES
+  Out (Output, "]");
+  if (!EFI_ERROR (Output->Status)) {
+    WriteHiiLanguages (Output, Entries, Count, 1U << HII_STRINGS_INDEX, &Images.Map, gBS->HandleProtocol);
+  }
+#endif
   if (Images.Map.Buffer != NULL) {
     FreePool (Images.Map.Buffer);
   }
+#if !INSPECTOR_HII_LANGUAGES
   Out (Output, "]");
+#endif
 #if !INSPECTOR_VM_EXPORT
   if (!EFI_ERROR (Output->Status)) {
     Out (Output, ",\"lenovo_advanced\":");

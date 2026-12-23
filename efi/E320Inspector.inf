@@ -16,6 +16,8 @@
   HiiImage.c
   HiiAdvanced.h
   HiiAdvanced.c
+  HiiLanguages.h
+  HiiLanguages.c
   Memory.c
   Variables.c
 

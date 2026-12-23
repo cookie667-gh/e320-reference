@@ -51,3 +51,14 @@ Der [Reproduktionslauf](../artifacts/hii-driver-correlation/v0.1/README.md#tests
 ## Passive Lenovo-Advanced-Prüfung
 
 Der Runner für die HII-Treiberzuordnung führt zusätzlich 14 Lenovo-Fälle im selben Test-Build aus. Er verwendet die produktive Abfolge und JSON-Serialisierung mit simulierten Ergebnissen der zwei Protokollabfragen. Der Host prüft die vollständige Ausgabe gegen feste Sollwerte und lehnt zusätzliche Felder ab. Die regulären passiven OVMF-Läufe prüfen die Integration des neuen Abschnitts sowie den fehlenden Lenovo-Publisher. [Prüfungen und Grenzen](../artifacts/hii-advanced-runtime/v0.1/README.md)
+
+## Hostprüfung der optionalen Sprachinventur
+
+```sh
+E320_EDK2=/pfad/zu/edk2 E320_ADVANCED_PE=/pfad/zu/PlatformSetupAdvancedDxe.efi \
+  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=efi/tools python3 -m unittest discover -s efi/tests -v
+```
+
+`test_hii_languages.py` baut ein natives Hostprogramm aus dem produktiven Sprachcode, der Speicherbereichsprüfung und `HiiLanguagesHost.c`. Die HII-Methoden werden simuliert. Die Fixture prüft pro Zeile die genaue Zahl und Reihenfolge der Abfragen. Die drei übrigen Slots des simulierten Stringprotokolls brechen den Test bei einem Aufruf ab. Es gibt keine HII-Datenbank für einen Export, keine EFI-Registrierung und keine Firmwareausführung. Python prüft die synthetischen JSON-Zeilen und die Fehlerisolation.
+
+Ein reiner Buildvergleich und die Disassemblierung prüfen die Profiltrennung. Diese Prüfungen ergänzen die Hosttests. Sie belegen weder das Vorhandensein des Stringprotokolls am realen Advanced-Publisher noch eine erfolgreiche Ausführung auf dem E320. [Prüfprotokoll](../artifacts/hii-language-inventory/v0.3/test-results.txt)

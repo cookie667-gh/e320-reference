@@ -39,3 +39,11 @@ if [[ ${E320_KEEP_TEST_SYMBOLS:-0} == 1 ]]; then
 fi
 build -a X64 -b RELEASE -t GCC -n "${JOBS:-4}" -p E320Inspector.dsc -D VM_EXPORT=1
 cp -- "$base" "$destination/E320Inspector-OVMF.efi"
+
+if [[ ${E320_BUILD_LANGUAGE_INVENTORY:-0} == 1 ]]; then
+    build -a X64 -b RELEASE -t GCC -n "${JOBS:-4}" -p E320Inspector.dsc -D VM_EXPORT=0 -D HII_LANGUAGES=1
+    cp -- "$base" "$destination/E320Inspector-Languages.efi"
+    if [[ ${E320_KEEP_TEST_SYMBOLS:-0} == 1 ]]; then
+        cp -- "${base%.efi}.debug" "$destination/E320Inspector-Languages.debug"
+    fi
+fi

@@ -70,3 +70,24 @@ ReadableProtocol (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer, UINTN Size)
 {
   return ReadableRange (Map, Pointer, Size, TRUE);
 }
+
+#if INSPECTOR_HII_LANGUAGES
+BOOLEAN
+ReadableProtocolCode (CONST MEMORY_SNAPSHOT *Map, CONST VOID *Pointer)
+{
+  UINTN Offset;
+  if (Map->Buffer == NULL || Map->Step < sizeof (EFI_MEMORY_DESCRIPTOR)) {
+    return FALSE;
+  }
+  for (Offset = 0; Offset < Map->Size && Map->Size - Offset >= Map->Step; Offset += Map->Step) {
+    EFI_MEMORY_DESCRIPTOR *Entry = (VOID *) ((UINT8 *) Map->Buffer + Offset);
+    CONST MEMORY_SNAPSHOT Region = {Entry, Map->Step, Map->Step};
+    if ((Entry->Type == EfiBootServicesCode || Entry->Type == EfiRuntimeServicesCode ||
+         Entry->Type == EfiLoaderCode) && (Entry->Attribute & EFI_MEMORY_XP) == 0 &&
+        ReadableProtocol (&Region, Pointer, 1)) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+#endif

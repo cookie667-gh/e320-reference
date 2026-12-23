@@ -5,6 +5,7 @@ Native x64-UEFI-Diagnoseanwendung für das ThinkPad Edge E320. Der erste Build e
 | Datei | Profil |
 |---|---|
 | `E320Inspector.efi` | Passives Geräteprofil. HII-Handle-Inventur und Config-Access-Präsenz. Der Code für den Paketexport ist in diesem Build nicht enthalten. |
+| `E320Inspector-Languages.efi` | Optionales passives Sprachprofil. Erfasst Sprachcodes geeigneter Paketlisten. Der Build benötigt eine ausdrückliche Auswahl. |
 | `E320Inspector-OVMF.efi` | Virtuelles Exportprofil. Prüft den TCG-Hypervisor und einen bekannten OVMF-Herstellerstring vor der Laufzeitdiagnose. Ausschließlich für virtuelle Tests vorgesehen. |
 
 Die [passive HII-Inventur in v0.2](HII-INVENTORY.md) dokumentiert Pakettypen, bestätigte EFI-Handle-Zuordnungen und veröffentlichte Datenquellen im JSON-Bericht.
@@ -20,7 +21,15 @@ git -C ../edk2 submodule update --init --depth 1 \
 efi/tools/build.sh ../edk2 ../e320-artifacts
 ```
 
-Der Befehl erzeugt beide PE32+-EFI-Anwendungen außerhalb des Repositorys. Der Arbeitsordner des EDK-II-Checkouts erhält die Build-Zwischendateien. [EDK-II-Quellstand](https://github.com/tianocore/edk2/tree/edk2-stable202511)
+Der Befehl erzeugt das passive Standardprofil und das OVMF-Exportprofil als PE32+-EFI-Anwendungen außerhalb des Repositorys. Der Arbeitsordner des EDK-II-Checkouts erhält die Build-Zwischendateien. [EDK-II-Quellstand](https://github.com/tianocore/edk2/tree/edk2-stable202511)
+
+Für einen zusätzlichen Host-Build des Sprachprofils:
+
+```sh
+E320_BUILD_LANGUAGE_INVENTORY=1 efi/tools/build.sh ../edk2 ../e320-artifacts
+```
+
+Der optionale Build erzeugt zusätzlich `E320Inspector-Languages.efi`. Im JSON hat er `profile: "passive-languages"` und ergänzt `hii.string_languages`. Die USB- und Speicherbestätigung entspricht dem passiven Profil. Die Abfragen und die JSON-Daten wurden ausschließlich mit Host-Fixtures und statischer Prüfung verifiziert. Ein E320-Start des Sprachprofils ist ungeprüft. [Voraussetzungen und Ausgabefelder](HII-INVENTORY.md#optionale-sprachinventur-v03) · [Prüfbericht](../artifacts/hii-language-inventory/v0.3/README.md)
 
 ## Vorbereitung des Datenträgers
 

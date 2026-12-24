@@ -62,7 +62,8 @@ Confirmed (CONST EFI_SYSTEM_TABLE *System)
     Size = (UINTN)Entry[22] | ((UINTN)Entry[23] << 8);
     Table = (CONST UINT8 *)(UINTN)((UINT32)Entry[24] | ((UINT32)Entry[25] << 8) |
                                   ((UINT32)Entry[26] << 16) | ((UINT32)Entry[27] << 24));
-    Result = Readable (&Map, Table, Size) && ViewerProfile (Table, Size);
+    Result = Readable (&Map, Table, Size) &&
+             ViewerProfile (Table, Size, (UINTN)Entry[28] | ((UINTN)Entry[29] << 8));
   }
   if (Map.Buffer != NULL) {
     FreePool (Map.Buffer);

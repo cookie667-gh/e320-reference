@@ -1,0 +1,58 @@
+E320 Advanced Viewer v0.2 – Prüfprotokoll
+
+Vergleich mit der veröffentlichten v0.1, a21de5bcd720ceea37679993443c11d953823887
+  Der direkt aus dem damaligen Commit gebaute Hostvergleich akzeptierte 1.21
+  und lehnte 1.20, 1.22 und 1.22 mit Leerzeichen vor der Klammer ab.
+  Eine Tabelle mit weiteren Datensätzen nach der ersten Endmarke wurde
+  akzeptiert. Dieselbe Struktur wird jetzt abgelehnt.
+
+Host
+  cc -std=c11 -Wall -Wextra -Werror -fshort-wchar \
+    -I "$EDK2/MdePkg/Include" -I "$EDK2/MdePkg/Include/X64" \
+    efi/AdvancedViewer/Values.c efi/AdvancedViewer/values-test.c -o "$OUT/values-test"
+  "$OUT/values-test"
+  Bestanden, auch mit AddressSanitizer und UndefinedBehaviorSanitizer.
+  Die Testfälle umfassen beide belegten Schreibweisen, abweichende letzte
+  Ziffern, ältere und neuere Versionen, leere und abgeschnittene Strings,
+  fehlende und zusätzliche Zeichen, Leerzeichen, Tab und Klammern.
+  SMBIOS-Fälle umfassen Index 0, den letzten gültigen Index im Stringbereich,
+  Indizes außerhalb der Stringliste einschließlich 255, Hersteller- und
+  Datumsindizes, doppelte Typ-0-Sätze, zu kurze Header, jede Abschneideposition
+  einer gültigen Tabelle, fehlenden oder ungültigen Typ 127, nachfolgende
+  Bytes und abweichende Datensatzanzahl. Die bisherigen Werte- und
+  GetVariable-Fixtures wurden erneut ausgeführt.
+
+  python3 -m unittest discover -s efi/AdvancedViewer -p 'test_*.py' -v
+  2 Katalogtests bestanden.
+  E320_EDK2="$EDK2" E320_ADVANCED_PE="$ADVANCED_PE" PYTHONPATH=efi/tools \
+    python3 -m unittest discover -s efi/tests -v
+  16 Tests bestanden, einschließlich des vorhandenen Advanced-PE-Fixtures.
+  CHROMIUM=/usr/bin/chromium node --test tests/offline-viewer.test.cjs
+  14 Tests bestanden. Chromium blockierte file:// in dieser Umgebung.
+  Dieselben HTML-Bytes wurden in about:blank geladen und per Dateidialog geprüft.
+
+Build und Medium
+  EDK II 46548b1adac82211d8d11da12dd914f41e7aa775; GCC 14.2.0; Linux x64.
+  Zwei RELEASE-Builds in getrennten Ausgabeordnern erzeugten bytegleiche
+  EFI-Dateien und einen bytegleichen Katalog. Katalog SHA-256:
+  8eced98d437079c992e0bd840ba7f70fd1ae2766f8d2b6cf7ef8abc92469a17f
+  PE32+ x86-64, EFI-Application-Subsystem, leere Importtabelle.
+  64 MiB Image, gültige MBR-Signatur, FAT32-LBA-Partition ab LBA 2048.
+  BOOTX64.EFI aus dem Abbild per mcopy extrahiert und bytegleich verglichen.
+  Produktionsaufrufe und dominierende Profilprüfung im Linkartefakt
+  nachvollzogen, siehe safety-audit.md.
+
+Virtuelle Prüfung
+  QEMU 10.0.13, Q35/TCG, x64-OVMF, USB-Medium schreibgeschützt,
+  kein Netzwerk, getrennte temporäre Kopie des OVMF-Variablenspeichers pro Lauf.
+  1. Standard-OVMF: statischer Katalog.
+  2. Synthetisches SMBIOS „8NET37WW (1.21)“: Testwert 42 an Setup +0x02CC.
+  3. Synthetisches SMBIOS „8NET37WW (1.21 )“: derselbe Testwert.
+  4. Synthetisches SMBIOS „8NET37WW (1.22)“: statischer Katalog trotz
+     vorhandener synthetischer Variablen.
+  5. Synthetisches SMBIOS „8NET37WW (1.20 )“: statischer Katalog trotz
+     vorhandener synthetischer Variablen.
+  In allen fünf Läufen waren Formularübersicht, erste Frage und
+  Bedingungsansicht erreichbar. Die jeweilige Kopie des Variablenspeichers
+  blieb während der beobachteten Bedienung bytegleich.
+  Kein physischer E320-Test.

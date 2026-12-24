@@ -10,6 +10,8 @@ Native x64-UEFI-Diagnoseanwendung für das ThinkPad Edge E320. Der erste Build e
 
 Die [passive HII-Inventur in v0.2](HII-INVENTORY.md) dokumentiert Pakettypen, bestätigte EFI-Handle-Zuordnungen und veröffentlichte Datenquellen im JSON-Bericht.
 
+Der eigenständige [E320 Advanced Viewer](../artifacts/e320-advanced-viewer/v0.1/README.md) zeigt den eingebetteten Advanced-Katalog auf der UEFI-Textkonsole. Bei passendem Firmwareprofil liest er zwei bekannte Variablen. Quellcode und Build liegen unter [AdvancedViewer/](AdvancedViewer/).
+
 ## Build
 
 Verwendet wird TianoCore EDK II `edk2-stable202511` bei `46548b1adac82211d8d11da12dd914f41e7aa775`. Die geprüfte Werkzeugkette ist GCC 14.2, GNU Binutils, Make, NASM, Python 3 und die UUID-Entwicklungsbibliothek für EDK II BaseTools. Für Windows ist ein Linux-Build unter WSL möglich. Ein Windows- oder WSL-Build wurde in diesem Arbeitspaket nicht ausgeführt.

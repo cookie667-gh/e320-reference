@@ -12,6 +12,7 @@ Zentrale, versionierte Referenzablage für technische Informationen und Analysen
 
 ## Firmware-Analysen
 
+- [E320 Advanced Viewer v0.1 · eigenständige x64-UEFI-Anwendung](artifacts/e320-advanced-viewer/v0.1/README.md)
 - [E320 v1.21 · Advanced-Anzeigeweg, WLAN-Zulassung und PEI-Recovery](artifacts/e320-firmware-paths/v0.1/README.md)
 
 ## Umgang mit Dateien

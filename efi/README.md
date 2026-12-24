@@ -10,7 +10,7 @@ Native x64-UEFI-Diagnoseanwendung für das ThinkPad Edge E320. Der erste Build e
 
 Die [passive HII-Inventur in v0.2](HII-INVENTORY.md) dokumentiert Pakettypen, bestätigte EFI-Handle-Zuordnungen und veröffentlichte Datenquellen im JSON-Bericht.
 
-Der eigenständige [E320 Advanced Viewer](../artifacts/e320-advanced-viewer/v0.2/README.md) zeigt den eingebetteten Advanced-Katalog auf der UEFI-Textkonsole. Bei passendem Firmwareprofil liest er zwei bekannte Variablen. Quellcode und Build liegen unter [AdvancedViewer/](AdvancedViewer/).
+Der eigenständige [E320 Advanced Viewer](../artifacts/e320-advanced-viewer/v0.3/README.md) zeigt den eingebetteten Advanced-Katalog auf der UEFI-Textkonsole. Bei passendem Firmwareprofil liest er zwei bekannte Variablen. Quellcode und Build liegen unter [AdvancedViewer/](AdvancedViewer/).
 
 ## Build
 

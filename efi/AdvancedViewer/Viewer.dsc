@@ -1,7 +1,7 @@
 [Defines]
   PLATFORM_NAME                  = E320AdvancedViewer
   PLATFORM_GUID                  = 1335fa59-6b74-4c55-8721-11f01c7a6d9d
-  PLATFORM_VERSION               = 0.2
+  PLATFORM_VERSION               = 0.3
   DSC_SPECIFICATION              = 0x0001001B
   OUTPUT_DIRECTORY               = Build/E320AdvancedViewer
   SUPPORTED_ARCHITECTURES         = X64

@@ -1,0 +1,56 @@
+E320 Advanced Viewer v0.3 – Prüfprotokoll
+
+Basis
+  GitHub-Branch feature/e320-hii-passive-inventory auf
+  29394a48566523a4bd5978c773e8bc23b5e6b552 (v0.2).
+  Nach Nutzerangabe war v0.2 physisch auf einem E320 startfähig und die
+  Formularnavigation einschließlich Untermenüs funktionierte.
+  v0.3 wurde am E320 nicht ausgeführt.
+
+Host
+  Values.c + values-test.c und View.c + view-test.c, jeweils GCC 14.2.0 mit
+  -std=c11 -Wall -Wextra -Werror -fshort-wchar sowie den EDK-II-Headern unter
+  MdePkg/Include und MdePkg/Include/X64. Beide Programme bestanden erneut
+  mit -fsanitize=address,undefined -no-pie.
+  UI-Fälle: numerische Übereinstimmung unabhängig vom Listenindex, numerischer Wert 0
+  als gültiger Optionswert, fehlender Wert, Wert ohne Treffer, doppelte
+  Optionswerte, leere Liste, Umbruch und CJK-Spaltenbreite, erste und letzte
+  Seite, Teilseite und kein Überlauf am Rand.
+
+  python3 -m unittest discover -s efi/AdvancedViewer -p 'test_*.py' -v
+  2 Katalogtests bestanden, einschließlich aller 900 Optionszeilen,
+  abweichender Quellwerte und leerer Beschriftungen.
+  E320_EDK2="$EDK2" E320_ADVANCED_PE="$ADVANCED_PE" PYTHONPATH=efi/tools \
+    python3 -m unittest discover -s efi/tests -v
+  16 Tests bestanden, einschließlich des vorhandenen Advanced-PE-Fixtures.
+  CHROMIUM=/usr/bin/chromium node --test tests/offline-viewer.test.cjs
+  14 Tests bestanden. Chromium blockierte file:// in dieser Umgebung.
+  Dieselben HTML-Bytes wurden in about:blank geladen und per Dateidialog geprüft.
+
+Build und Medium
+  EDK II 46548b1adac82211d8d11da12dd914f41e7aa775; GCC 14.2.0; Linux x64.
+  Zwei RELEASE-Builds mit getrennten Katalog-Ausgabeordnern und jeweils neu
+  aufgebautem EDK-II-Plattformverzeichnis erzeugten bytegleiche EFI-Dateien.
+  Die generierten Kataloge waren ebenfalls bytegleich. Katalog SHA-256:
+  557ad43177d470fbb07d888693e58f4685f659c2c26f5e21a368af7f81c89c3c
+  PE32+ x86-64, EFI-Application-Subsystem, leere PE-Importverzeichnisse.
+  64 MiB Image, gültige MBR-Signatur, FAT32-LBA-Partition ab LBA 2048.
+  BOOTX64.EFI aus dem Abbild per mcopy extrahiert und bytegleich verglichen.
+  Produktionsaufrufe und Profilprüfung statisch geprüft, siehe safety-audit.md.
+
+Virtuelle Prüfung
+  QEMU 10.0.13, Q35/TCG, x64-OVMF, ausgeliefertes USB-Abbild schreibgeschützt,
+  kein Netzwerk, getrennte temporäre OVMF-Variablenspeicher pro Lauf.
+  1. Standard-OVMF: statischer Katalog, Optionsliste ohne Wertmarkierung,
+     Formular-ID 0x002F angesteuert, 24 Optionen bei »IGD - TV Control«.
+     Bis zur letzten Option auf Seite 2, weiteres Bild ab blieb auf Seite 2,
+     Bild auf führte zurück zu Seite 1. Bedingungsansicht erreichbar.
+  2. Synthetisches SMBIOS 8NET37WW (1.21) und Wert 5 an Setup +0x02CC:
+     »Français« als einziger Speicherwert-Treffer markiert.
+  3. Dasselbe Profil und Wert 42: Rohwert angezeigt, Hinweis auf fehlende
+     passende Option, keine Optionszeile markiert.
+  4. 8NET37WW (1.22): Katalogmodus trotz vorhandener Testvariablen.
+  5. 8NET37WW (1.21 ) und Wert 5: eindeutiger Treffer.
+  6. 8NET37WW (1.20 ): Katalogmodus trotz vorhandener Testvariablen.
+  In allen sechs Läufen blieb der jeweilige Variablenspeicher während
+  der beobachteten Bedienung bytegleich.

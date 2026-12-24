@@ -3,13 +3,15 @@
   BASE_NAME = E320AdvancedViewer
   FILE_GUID = 295380c8-5696-4692-a461-d375b8542c60
   MODULE_TYPE = UEFI_APPLICATION
-  VERSION_STRING = 0.2
+  VERSION_STRING = 0.3
   ENTRY_POINT = UefiMain
 
 [Sources]
   Main.c
   Values.c
   Values.h
+  View.c
+  View.h
   ../Memory.c
 
 [Packages]

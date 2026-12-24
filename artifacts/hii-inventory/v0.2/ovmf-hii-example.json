@@ -1,0 +1,1095 @@
+{
+  "schema": "e320.inspector.report",
+  "version": 1,
+  "profile": "passive",
+  "hii": {
+    "inventory_version": 2,
+    "database_status": {
+      "code": "0x0000000000000000",
+      "message": "Success"
+    },
+    "all_status": {
+      "code": "0x0000000000000000",
+      "message": "Success"
+    },
+    "forms_status": {
+      "code": "0x0000000000000000",
+      "message": "Success"
+    },
+    "forms_count": 6,
+    "observed_handle_count": 12,
+    "truncated": false,
+    "type_only_handles_observed": false,
+    "capture_policy": "blocked-pending-export-callback-audit",
+    "package_type_queries": [
+      {
+        "type": 0,
+        "name": "all",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "attempted": true,
+        "handle_count": 12
+      },
+      {
+        "type": 2,
+        "name": "forms",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "attempted": true,
+        "handle_count": 6
+      },
+      {
+        "type": 1,
+        "name": "guid",
+        "status": {
+          "code": "0x8000000000000003",
+          "message": "Unsupported"
+        },
+        "attempted": false,
+        "reason": "guid-selector-required",
+        "handle_count": null
+      },
+      {
+        "type": 4,
+        "name": "strings",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "attempted": true,
+        "handle_count": 10
+      },
+      {
+        "type": 5,
+        "name": "fonts",
+        "status": {
+          "code": "0x800000000000000E",
+          "message": "Not Found"
+        },
+        "attempted": true,
+        "handle_count": 0
+      },
+      {
+        "type": 6,
+        "name": "images",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "attempted": true,
+        "handle_count": 1
+      },
+      {
+        "type": 7,
+        "name": "simple_fonts",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "attempted": true,
+        "handle_count": 1
+      },
+      {
+        "type": 8,
+        "name": "device_path",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "attempted": true,
+        "handle_count": 6
+      },
+      {
+        "type": 9,
+        "name": "keyboard_layout",
+        "status": {
+          "code": "0x800000000000000E",
+          "message": "Not Found"
+        },
+        "attempted": true,
+        "handle_count": 0
+      },
+      {
+        "type": 10,
+        "name": "animations",
+        "status": {
+          "code": "0x800000000000000E",
+          "message": "Not Found"
+        },
+        "attempted": true,
+        "handle_count": 0
+      }
+    ],
+    "protocols": [
+      {
+        "name": "database",
+        "guid": "EF9FC172-A1B2-4693-B327-6D32FC416042",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "string",
+        "guid": "0FD96974-23AA-4CDC-B9CB-98D17750322A",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "font",
+        "guid": "E9CA4775-8657-47FC-97E7-7ED65A084324",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "image",
+        "guid": "31A6406A-6BDF-4E46-B2A2-EBAA89C40920",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "image_ex",
+        "guid": "1A1241E6-8F19-41A9-BC0E-E8EF39E06546",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "image_decoder",
+        "guid": "9E66F251-727C-418C-BFD6-C2B4252818EA",
+        "status": {
+          "code": "0x800000000000000E",
+          "message": "Not Found"
+        },
+        "interface_nonnull": null
+      },
+      {
+        "name": "popup",
+        "guid": "4311EDC0-6054-46D4-9E40-893EA952FCCC",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "config_routing",
+        "guid": "587E72D7-CC50-4F79-8209-CA291FC1A10F",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "config_access",
+        "guid": "330D4706-F2A0-4E4F-A369-B66FA8D54385",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "config_keyword_handler",
+        "guid": "0A8BADD5-03B8-4D19-B128-7B8F0EDAA596",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "form_browser_2",
+        "guid": "B9D4C360-BCFB-4F9B-9298-53C136982258",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      },
+      {
+        "name": "package_list",
+        "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+        "status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "interface_nonnull": true
+      }
+    ],
+    "sources": {
+      "database_snapshot": {
+        "guid": "EF9FC172-A1B2-4693-B327-6D32FC416042",
+        "state": "not-published",
+        "scan_complete": true,
+        "matches_observed": 0,
+        "nonnull_observed": 0,
+        "contents": "not-inspected"
+      },
+      "config_snapshot": {
+        "guid": "587E72D7-CC50-4F79-8209-CA291FC1A10F",
+        "state": "not-published",
+        "scan_complete": true,
+        "matches_observed": 0,
+        "nonnull_observed": 0,
+        "contents": "not-inspected"
+      },
+      "package_list_resources": "presence-only"
+    },
+    "lists": [
+      {
+        "id": 0,
+        "all_member": true,
+        "forms": false,
+        "package_types": [
+          6
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "no-driver-handle",
+          "protocols": null
+        },
+        "config_access_status": {
+          "code": "0x8000000000000013",
+          "message": "Not started"
+        },
+        "config_access_interface_nonnull": null,
+        "export": "not-called"
+      },
+      {
+        "id": 1,
+        "all_member": true,
+        "forms": false,
+        "package_types": [
+          4
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "no-driver-handle",
+          "protocols": null
+        },
+        "config_access_status": {
+          "code": "0x8000000000000013",
+          "message": "Not started"
+        },
+        "config_access_interface_nonnull": null,
+        "export": "not-called"
+      },
+      {
+        "id": 2,
+        "all_member": true,
+        "forms": false,
+        "package_types": [
+          4
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "no-driver-handle",
+          "protocols": null
+        },
+        "config_access_status": {
+          "code": "0x8000000000000013",
+          "message": "Not started"
+        },
+        "config_access_interface_nonnull": null,
+        "export": "not-called"
+      },
+      {
+        "id": 3,
+        "all_member": true,
+        "forms": true,
+        "package_types": [
+          2,
+          4,
+          8
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "config_access_interface_nonnull": true,
+        "export": "not-called"
+      },
+      {
+        "id": 4,
+        "all_member": true,
+        "forms": true,
+        "package_types": [
+          2,
+          4,
+          8
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "config_access_interface_nonnull": true,
+        "export": "not-called"
+      },
+      {
+        "id": 5,
+        "all_member": true,
+        "forms": true,
+        "package_types": [
+          2,
+          4,
+          8
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "config_access_interface_nonnull": true,
+        "export": "not-called"
+      },
+      {
+        "id": 6,
+        "all_member": true,
+        "forms": false,
+        "package_types": [
+          4
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x8000000000000003",
+          "message": "Unsupported"
+        },
+        "config_access_interface_nonnull": null,
+        "export": "not-called"
+      },
+      {
+        "id": 7,
+        "all_member": true,
+        "forms": false,
+        "package_types": [
+          4
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x8000000000000003",
+          "message": "Unsupported"
+        },
+        "config_access_interface_nonnull": null,
+        "export": "not-called"
+      },
+      {
+        "id": 8,
+        "all_member": true,
+        "forms": true,
+        "package_types": [
+          2,
+          4,
+          8
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "config_access_interface_nonnull": true,
+        "export": "not-called"
+      },
+      {
+        "id": 9,
+        "all_member": true,
+        "forms": true,
+        "package_types": [
+          2,
+          4,
+          8
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "config_access_interface_nonnull": true,
+        "export": "not-called"
+      },
+      {
+        "id": 10,
+        "all_member": true,
+        "forms": true,
+        "package_types": [
+          2,
+          4,
+          8
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "database-associated",
+          "protocols": [
+            {
+              "name": "driver_binding",
+              "guid": "18A031AB-B443-4D1A-A5C0-0C09261E9F71",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name",
+              "guid": "107A772C-D5E1-11D4-9A46-0090273FC14D",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "component_name_2",
+              "guid": "6A7A5CFF-E8D9-4F70-BADA-75AB3025CE14",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            },
+            {
+              "name": "device_path",
+              "guid": "09576E91-6D3F-11D2-8E39-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image",
+              "guid": "5B1B31A1-9562-11D2-8E3F-00A0C969723B",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "loaded_image_device_path",
+              "guid": "BC62157E-3E33-4FEC-9920-2D3B36D750DF",
+              "status": {
+                "code": "0x0000000000000000",
+                "message": "Success"
+              },
+              "interface_nonnull": true
+            },
+            {
+              "name": "package_list",
+              "guid": "6A1EE763-D47A-43B4-AABE-EF1DE2AB56FC",
+              "status": {
+                "code": "0x8000000000000003",
+                "message": "Unsupported"
+              },
+              "interface_nonnull": null
+            }
+          ]
+        },
+        "config_access_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "config_access_interface_nonnull": true,
+        "export": "not-called"
+      },
+      {
+        "id": 11,
+        "all_member": true,
+        "forms": false,
+        "package_types": [
+          7
+        ],
+        "driver_status": {
+          "code": "0x0000000000000000",
+          "message": "Success"
+        },
+        "driver_association": {
+          "state": "no-driver-handle",
+          "protocols": null
+        },
+        "config_access_status": {
+          "code": "0x8000000000000013",
+          "message": "Not started"
+        },
+        "config_access_interface_nonnull": null,
+        "export": "not-called"
+      }
+    ]
+  },
+  "system": {
+    "arch": "X64",
+    "uefi_revision": "0x00020046",
+    "firmware_revision": 65536,
+    "vendor": "Debian distribution of EDK II",
+    "configuration_tables": [
+      {
+        "guid": "EE4E5898-3914-4259-9D6E-DC7BD79403CF",
+        "present": true
+      },
+      {
+        "guid": "05AD34BA-6F02-4214-952E-4DA0398E2BB9",
+        "present": true
+      },
+      {
+        "guid": "7739F24C-93D7-11D4-9A3A-0090273FC14D",
+        "present": true
+      },
+      {
+        "guid": "4C19049F-4137-4DD3-9C10-8B97A83FFDFA",
+        "present": true
+      },
+      {
+        "guid": "49152E77-1ADA-4764-B7A2-7AFEFED95E8B",
+        "present": true
+      },
+      {
+        "guid": "060CC026-4C0D-4DDA-8F41-595FEF00A502",
+        "present": true
+      },
+      {
+        "guid": "EB9D2D31-2D88-11D3-9A16-0090273FC14D",
+        "present": true
+      },
+      {
+        "guid": "EB9D2D30-2D88-11D3-9A16-0090273FC14D",
+        "present": true
+      },
+      {
+        "guid": "8868E871-E4F1-11D3-BC22-0080C73C8881",
+        "present": true
+      },
+      {
+        "guid": "DCFA911D-26EB-469F-A220-38B7DC461220",
+        "present": true
+      }
+    ]
+  }
+}

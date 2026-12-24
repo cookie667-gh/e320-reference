@@ -1,0 +1,3 @@
+1ac4eecfbaff09c693afdb02698f95420a20b576d47bc3df52ed399002454810  E320Inspector-Languages.efi
+bb2083690a1edde24a4eadf312cf84cb7ffa001af6399383047f8f25876c0159  E320Inspector.efi
+d8fe557d36e79ef6079660e47a2a5db8eeeca1cd03af936ff7e0b0fe61919079  E320Inspector-OVMF.efi

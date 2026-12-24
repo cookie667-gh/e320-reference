@@ -1,0 +1,136 @@
+"""Generate the viewer catalog from the versioned E320 IFR export."""
+import argparse
+import csv
+import hashlib
+import io
+import json
+from collections import defaultdict
+from pathlib import Path
+
+GUID = "78D3BC87-78A3-4996-B813-1844050889F7"
+NAMES = ("forms", "questions", "options", "statements", "varstores", "conditions")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def literal(text):
+    clean = "".join(c if c in "\n\t" or ord(c) >= 32 and ord(c) != 127 else "?"
+                    for c in text).replace("\t", " ")
+    return "L" + json.dumps(clean, ensure_ascii=False)
+
+
+def generate(root):
+    path = root / "artifacts/e320-advanced-ifr/v0.1"
+    files = [path / f"{name}.tsv" for name in NAMES] + [root / "results/advanced-viewer-v1.json"]
+    forms, questions, options, statements, stores, conditions = [
+        list(csv.DictReader(io.StringIO(p.read_text(encoding="utf-8")), delimiter="\t"))
+        for p in files[:-1]
+    ]
+    model = json.loads(files[-1].read_text())
+    require(model["schema"] == "e320.advanced.ifr" and model["schema_version"] == 1
+            and model["formset"]["guid"].upper() == GUID, "unexpected formset")
+    form_ids = [r["id"] for r in forms]
+    require(len(set(form_ids)) == len(forms) == 35 and form_ids[0] == "0x0001"
+            and form_ids == [f["id"] for f in model["forms"]], "invalid forms")
+    model_questions = {q["id"]: q for q in model["questions"]}
+    require(len({q["qid"] for q in questions}) == len(questions) == 419
+            and {q["qid"] for q in questions} == {q["id"] for q in model["questions"]}, "invalid questions")
+    require((len(options), len(statements), len(stores), len(conditions)) == (900, 20, 11, 648),
+            "unexpected catalog totals")
+    stores = {s["id"]: s for s in stores}
+    for key, name, size, guid in (
+        ("0x0001", "Setup", 775, "4DFBBAAB-1392-4FDE-ABB8-C41CC5AD7D5D"),
+        ("0x0002", "System", 21, "E947FCF9-DD01-4965-B808-32A7B6815657"),
+    ):
+        s = stores[key]
+        require(s["kind"] == "VARSTORE" and (s["name"], int(s["size"]), s["guid"].upper())
+                == (name, size, guid), "unsupported store definition")
+    choices = defaultdict(list)
+    for o in options:
+        choices[o["qid"]].append(o)
+    require(set(choices) <= {q["qid"] for q in questions}, "orphan option")
+
+    def guards(form, pe):
+        pos = int(pe, 16)
+        return [f'{c["kind"]} @ {c["pe"]}: {c["expression"]} [unknown]'
+                for c in conditions if c["form"] == form and int(c["body_pe"], 16) <= pos < int(c["end_pe"], 16)]
+
+    buckets = defaultdict(list)
+    for q in questions + statements:
+        form = q["form"]
+        require(form in form_ids, "orphan question or statement")
+        title = q["prompt"] or f'[empty title token {q["prompt_id"]}]'
+        info = [f'{q.get("qid", "")} {q["kind"]} | IFR PE {q["pe"]}']
+        if q["help"]:
+            info.append("Help: " + q["help"])
+        if q.get("text2"):
+            info.append(q["text2"])
+        store = q.get("store", "")
+        width = int(q.get("width_bytes") or 0)
+        offset = int(q.get("offset") or "0", 16)
+        bank = 0
+        if store and store != "0x0000":
+            require(store in stores, "unknown store")
+            item = stores[store]
+            location = ("+" + q["offset"]) if q.get("offset") else q.get("var_name") or "unmapped"
+            info.append(f'{item["kind"]} {store} {item["resolved_variable_name"]} {location}, width {width or "unknown"}')
+        if q["kind"] in ("NUMERIC", "ONE_OF"):
+            require(store in ("0x0001", "0x0002") and q["offset"] and width in (1, 2, 4)
+                    and offset + width <= int(stores[store]["size"]), "unverified numeric storage")
+            item_model = model_questions[q["qid"]]
+            require(item_model["kind"] == q["kind"] and
+                    item_model["storage"] == {"varstore_id": store, "byte_offset": q["offset"]} and
+                    item_model["numeric"]["width_bytes"] == width, "model and TSV numeric storage differ")
+            bank = int(store, 16)
+        ref = q.get("ref_form")
+        require(not ref or ref in form_ids, "unresolved navigation")
+        if ref:
+            info.append(f"Target: {ref} (conditional when guarded)")
+        for guard in guards(form, q["pe"]):
+            info.append(guard)
+        opts = choices.get(q.get("qid"), [])
+        require(len(opts) == int(q.get("options") or 0), "option count mismatch")
+        if not opts and q["kind"] == "ONE_OF":
+            info.append("Options unavailable.")
+        for o in opts:
+            info.append(f'Option {o["value"]}: {o["text"] or "[empty option title]"}')
+            for g in guards(form, o["pe"]):
+                if g not in info:
+                    info.append("  " + g)
+        entry = (title, "\n".join(info), bank, offset, width, int(ref, 16) if ref else 0)
+        buckets[form].append((int(q["pe"], 16), entry))
+    out = ["/* Generated by catalog.py from versioned IFR evidence. */"]
+    for p in files:
+        out.append(f"/* {hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name} */")
+    banks = defaultdict(int)
+    out.append("STATIC CONST ITEM Items[] = {")
+    for f in form_ids:
+        for _, (title, detail, bank, offset, width, ref) in sorted(buckets[f]):
+            banks[(bank, width if bank else 0)] += 1
+            out.append(f"  {{{literal(title)}, {literal(detail)}, {bank}, {offset}, {width}, {ref}}},")
+    out.append("};\nSTATIC CONST FORM Forms[] = {")
+    start = 0
+    for f in forms:
+        size = len(buckets[f["id"]])
+        require(size > 0, "empty form")
+        guard_lines = [f'{c["pe"]} {c["kind"]}: {c["expression"]} [unknown]\n'
+                       f'Parent {c["parent_pe"]}, references {c["inputs"] or "-"}'
+                       for c in conditions if c["form"] == f["id"]]
+        guards_text = literal("\n".join(guard_lines) or "No catalogued conditions.")
+        out.append(f'  {{{literal(f["title"])}, {int(f["id"], 16)}, {start}, {size}, {guards_text}}},')
+        start += size
+    out.append("};")
+    return "\n".join(out) + "\n", dict(banks)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("root", type=Path)
+    cli.add_argument("output", type=Path)
+    args = cli.parse_args()
+    content, counts = generate(args.root)
+    args.output.write_text(content, encoding="utf-8")
+    print("Items by store and width:", counts)

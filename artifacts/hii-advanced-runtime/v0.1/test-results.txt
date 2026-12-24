@@ -1,0 +1,41 @@
+E320 EFI Inspector · passive Lenovo Advanced metadata check · v0.1
+EDK II 46548b1adac82211d8d11da12dd914f41e7aa775
+QEMU 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1), TCG/q35
+Debian OVMF 2025.02-8+deb13u1
+
+bb2083690a1edde24a4eadf312cf84cb7ffa001af6399383047f8f25876c0159  E320Inspector.efi (tested local build)
+fc7e7b9ab970059d967b2f9818359b1520f1f4b9e23db18ccaea302fcb71e01b  HiiImageFixtures.efi (tested local build)
+
+pass-1
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS stock OVMF reports Lenovo Advanced protocol absent
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+pass-2
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS stock OVMF reports Lenovo Advanced protocol absent
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS repeated HII inventory is identical
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+fixtures
+PASS driver correlation fixtures: direct, binding, both, neither, conflict, wrong-owner, missing-target, direct-with-missing-target, null-binding, null-image, probe-error, path-0, path-1, path-2, path-3, path-4, path-5
+PASS Lenovo Advanced fixtures (sanitized JSON): absent, confirmed, unknown-hii, multiple-publishers, bad-pointer, reverse-error, duplicate-rows, wrong-owner, partial-inventory, bad-layout, null-hii, lookup-error, interface-error, null-reverse-owner
+
+fat16
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS stock OVMF reports Lenovo Advanced protocol absent
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+non-usb
+PASS non-USB boot rejected without a report directory
+
+IFR host tests: 8/8, including extracted Lenovo Advanced package.
+Offline viewer: 14/14, using the documented offline page-content fallback.
+Static Lenovo evidence reproduced byte-for-byte.
+Physical E320: not used. No original runtime data is included.

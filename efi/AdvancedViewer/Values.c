@@ -75,24 +75,56 @@ ViewerProfile (CONST UINT8 *Table, UINTN Size, UINTN Count)
   return FALSE;
 }
 
-BOOLEAN
-ViewerRead (EFI_GET_VARIABLE Get, CHAR16 *Name, EFI_GUID *Guid, UINT8 *Buffer, UINTN Size)
+UINTN
+ViewerRead (EFI_GET_VARIABLE Get, CHAR16 *Name, EFI_GUID *Guid, UINT8 *Buffer,
+            UINTN Capacity, UINTN Minimum)
 {
-  UINT8 Check[775];
-  UINTN First = Size, Second = Size, Index;
-  UINT32 Attributes = 0, CheckAttributes = 0;
-  if (Get == NULL || Buffer == NULL || Size == 0 || Size > sizeof Check ||
-      Get (Name, Guid, &Attributes, &First, Buffer) != EFI_SUCCESS || First != Size ||
-      Get (Name, Guid, &CheckAttributes, &Second, Check) != EFI_SUCCESS ||
-      Second != Size || Attributes != CheckAttributes) {
-    return FALSE;
+  UINT8 Check[VIEWER_VARIABLE_LIMIT];
+  UINTN Required = 0;
+  EFI_STATUS Status;
+  if (Get == NULL || Buffer == NULL || Minimum == 0 || Minimum > Capacity ||
+      Capacity > VIEWER_VARIABLE_LIMIT ||
+      Get (Name, Guid, NULL, &Required, NULL) != EFI_BUFFER_TOO_SMALL) {
+    return 0;
   }
-  for (Index = 0; Index < Size; Index++) {
-    if (Buffer[Index] != Check[Index]) {
-      return FALSE;
+  for (UINTN Attempt = 0; Attempt < 3; Attempt++) {
+    UINTN First = Required, Second;
+    UINT32 Attributes = 0, CheckAttributes = 0;
+    if (Required < Minimum || Required > Capacity) {
+      return 0;
     }
+    for (UINTN Index = 0; Index < First; Index++) {
+      Buffer[Index] = 0xA5;
+    }
+    Status = Get (Name, Guid, &Attributes, &First, Buffer);
+    if (Status == EFI_BUFFER_TOO_SMALL && First > Required) {
+      Required = First;
+      continue;
+    }
+    if (Status != EFI_SUCCESS || First < Minimum || First > Required) {
+      return 0;
+    }
+
+    Second = First;
+    for (UINTN Index = 0; Index < Second; Index++) {
+      Check[Index] = 0x5A;
+    }
+    Status = Get (Name, Guid, &CheckAttributes, &Second, Check);
+    if (Status == EFI_BUFFER_TOO_SMALL && Second > First) {
+      Required = Second;
+      continue;
+    }
+    if (Status != EFI_SUCCESS || First != Second || Attributes != CheckAttributes) {
+      return 0;
+    }
+    for (UINTN Index = 0; Index < First; Index++) {
+      if (Buffer[Index] != Check[Index]) {
+        return 0;
+      }
+    }
+    return First;
   }
-  return TRUE;
+  return 0;
 }
 
 BOOLEAN

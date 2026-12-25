@@ -22,6 +22,69 @@ def literal(text):
     return "L" + json.dumps(clean, ensure_ascii=False)
 
 
+def constant_result(expression):
+    """Fold only typed literals and supported pure operators."""
+    if expression.get("encoding") != "postfix":
+        return None
+    stack = []
+    for ins in expression.get("instructions", []):
+        op = ins["op"]
+        if op == "UINT64":
+            operand = ins.get("operand", {})
+            value = operand.get("hex", "")
+            if operand.get("type") != "uint64" or not value.startswith("0x") or len(value) != 18:
+                return None
+            try:
+                stack.append(int(value, 16))
+            except ValueError:
+                return None
+        elif op in ("TRUE", "FALSE"):
+            stack.append(op == "TRUE")
+        elif op in ("EQUAL", "NOT_EQUAL", "AND", "OR") and len(stack) >= 2:
+            right, left = stack.pop(), stack.pop()
+            if op in ("EQUAL", "NOT_EQUAL") and type(left) is type(right):
+                stack.append((left == right) if op == "EQUAL" else (left != right))
+            elif op in ("AND", "OR") and type(left) is type(right) is bool:
+                stack.append((left and right) if op == "AND" else (left or right))
+            else:
+                return None
+        else:
+            return None
+    return bool(stack[0]) if len(stack) == 1 and stack[0] in (0, 1) else None
+
+
+def suppressed(intervals, form, offset):
+    return any(start <= offset < end for start, end in intervals.get(form, ()))
+
+
+def suppression_ranges(conditions, model, forms):
+    nodes = {n["id"]: n for n in model["ifr_nodes"]}
+    expressions = {c["id"]: c for c in model["conditions"]}
+    form_bounds = {f["id"]: (int(f["pe"], 16), int(f["end_pe"], 16)) for f in forms}
+    intervals = defaultdict(list)
+    verdicts = {}
+    for c in conditions:
+        if c["kind"] != "SUPPRESS_IF":
+            continue
+        key = "ifr:" + c["pe"]
+        condition = expressions.get(key)
+        require(condition and condition["kind"] == c["kind"] and condition["form_id"] == c["form"],
+                "SUPPRESS_IF does not match IFR model")
+        verdict = constant_result(condition["expression"])
+        verdicts[c["pe"]] = verdict
+        if verdict is not True:
+            continue
+        start, end = int(c["body_pe"], 16), int(c["end_pe"], 16)
+        scope_start, scope_end = form_bounds[c["form"]]
+        body = condition["body_node_ids"]
+        require(scope_start < int(c["pe"], 16) < start < end <= scope_end
+                and nodes[key]["end_id"] == "ifr:" + c["end_pe"]
+                and body and nodes[body[0]]["pe_offset"] == c["body_pe"],
+                "unverified constant SUPPRESS_IF bounds")
+        intervals[c["form"]].append((start, end))
+    return intervals, verdicts
+
+
 def generate(root):
     path = root / "artifacts/e320-advanced-ifr/v0.1"
     files = [path / f"{name}.tsv" for name in NAMES] + [root / "results/advanced-viewer-v1.json"]
@@ -60,9 +123,14 @@ def generate(root):
         choices[o["qid"]].append(o)
     require(set(choices) <= {q["qid"] for q in questions}, "orphan option")
 
+    suppressed_ranges, verdicts = suppression_ranges(conditions, model, forms)
+
+    def state(c):
+        return {True: "constant true: hidden", False: "constant false"}.get(verdicts.get(c["pe"]), "unknown")
+
     def guards(form, pe):
         pos = int(pe, 16)
-        return [f'{c["kind"]} @ {c["pe"]}: {c["expression"]} [unknown]'
+        return [f'{c["kind"]} @ {c["pe"]}: {c["expression"]} [{state(c)}]'
                 for c in conditions if c["form"] == form and int(c["body_pe"], 16) <= pos < int(c["end_pe"], 16)]
 
     buckets = defaultdict(list)
@@ -104,6 +172,13 @@ def generate(root):
         if "qid" in q:
             require(["ifr:" + o["pe"] for o in opts] == model_questions[q["qid"]]["option_ids"],
                     "option order differs from IFR model")
+        if suppressed(suppressed_ranges, form, int(q["pe"], 16)):
+            continue
+        hidden = [o for o in opts if suppressed(suppressed_ranges, form, int(o["pe"], 16))]
+        hidden_values = {int(o["value"]) for o in hidden}
+        opts = [o for o in opts if o not in hidden]
+        if hidden:
+            info.append(f"Statically hidden options: {len(hidden)}.")
         if not opts and q["kind"] == "ONE_OF":
             info.append("Options unavailable.")
         first_option = len(option_rows)
@@ -111,7 +186,7 @@ def generate(root):
             value = int(o["value"])
             label = f'{value} (0x{value:02X}) | {o["text"] or "[empty option title]"}'
             option_guards = [g for g in guards(form, o["pe"]) if g not in item_guards]
-            option_rows.append((value, label, "\n".join("    " + g for g in option_guards)))
+            option_rows.append((value, label, "\n".join("    " + g for g in option_guards), value in hidden_values))
         kind = "Form link" if ref else "Question" if "qid" in q else "Statement"
         entry = (title, "\n".join(info), bank, offset, width, int(ref, 16) if ref else 0,
                  kind, first_option, len(opts))
@@ -120,11 +195,11 @@ def generate(root):
     for p in files:
         out.append(f"/* {hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name} */")
     banks = defaultdict(int)
-    capacity = max(len(label.encode("utf-16-le")) // 2 for _, label, _ in option_rows) + 5
+    capacity = max(len(label.encode("utf-16-le")) // 2 for _, label, _, _ in option_rows) + 5
     out.append(f"#define OPTION_LINE_CAPACITY {capacity}")
     out.append("STATIC CONST OPTION Options[] = {")
-    for value, label, option_guards in option_rows:
-        out.append(f"  {{{value}, {literal(label)}, {literal(option_guards)}}},")
+    for value, label, option_guards, shadowed in option_rows:
+        out.append(f"  {{{value}, {literal(label)}, {literal(option_guards)}, {int(shadowed)}}},")
     out.append("};\nSTATIC CONST ITEM Items[] = {")
     for f in form_ids:
         for _, (title, detail, bank, offset, width, ref, kind, first, count) in sorted(buckets[f]):
@@ -134,12 +209,13 @@ def generate(root):
     start = 0
     for f in forms:
         size = len(buckets[f["id"]])
-        require(size > 0, "empty form")
-        guard_lines = [f'{c["pe"]} {c["kind"]}: {c["expression"]} [unknown]\n'
+        parent = f["parent"]
+        require(not parent or parent in form_ids, "unresolved parent form")
+        guard_lines = [f'{c["pe"]} {c["kind"]}: {c["expression"]} [{state(c)}]\n'
                        f'Parent {c["parent_pe"]}, references {c["inputs"] or "-"}'
                        for c in conditions if c["form"] == f["id"]]
         guards_text = literal("\n".join(guard_lines) or "No catalogued conditions.")
-        out.append(f'  {{{literal(f["title"])}, {int(f["id"], 16)}, {start}, {size}, {guards_text}}},')
+        out.append(f'  {{{literal(f["title"])}, {int(f["id"], 16)}, {int(parent, 16) if parent else 0}, {start}, {size}, {guards_text}}},')
         start += size
     out.append("};")
     return "\n".join(out) + "\n", dict(banks)

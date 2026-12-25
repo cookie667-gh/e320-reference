@@ -20,19 +20,11 @@ typedef struct {
   UINT16 OptionCount;
 } ITEM;
 
-typedef struct {
-  CONST CHAR16 *Title;
-  UINT16 Id;
-  UINT16 Start;
-  UINT16 Count;
-  CONST CHAR16 *Guards;
-} FORM;
-
 #include <Catalog.inc>
 
 STATIC EFI_GUID mSetupGuid = {0x4dfbbaab, 0x1392, 0x4fde, {0xab, 0xb8, 0xc4, 0x1c, 0xc5, 0xad, 0x7d, 0x5d}};
 STATIC EFI_GUID mSystemGuid = {0xe947fcf9, 0xdd01, 0x4965, {0xb8, 0x08, 0x32, 0xa7, 0xb6, 0x81, 0x56, 0x57}};
-STATIC UINT8 mSetup[775], mSystem[21];
+STATIC UINT8 mSetup[VIEWER_VARIABLE_LIMIT], mSystem[VIEWER_VARIABLE_LIMIT];
 
 STATIC BOOLEAN
 Checksum (CONST UINT8 *Data, UINTN Length)
@@ -103,21 +95,32 @@ Line (PAGE *Page, CONST CHAR16 *Text)
   RenderLines (Page, Text, FALSE);
 }
 
+typedef struct {
+  UINTN Setup;
+  UINTN System;
+} SNAPSHOT;
+
+STATIC BOOLEAN
+ItemValue (CONST ITEM *Item, SNAPSHOT Snapshot, UINT32 *Value)
+{
+  CONST UINT8 *Data = Item->Bank == 1 ? mSetup : Item->Bank == 2 ? mSystem : NULL;
+  UINTN Size = Item->Bank == 1 ? Snapshot.Setup : Snapshot.System;
+  return ViewerValue (Data, Size, Item->Offset, Item->Width, 0, Item->Width * 8, Value);
+}
+
 STATIC VOID
-Details (PAGE *Page, CONST ITEM *Item, BOOLEAN Setup, BOOLEAN System)
+Details (PAGE *Page, CONST ITEM *Item, SNAPSHOT Snapshot)
 {
   UINT32 Value = 0;
   CHAR16 Text[96];
-  CONST UINT8 *Data = Item->Bank == 1 && Setup ? mSetup : Item->Bank == 2 && System ? mSystem : NULL;
-  UINTN Size = Item->Bank == 1 ? sizeof mSetup : sizeof mSystem;
-  BOOLEAN Available = ViewerValue (Data, Size, Item->Offset, Item->Width, 0, Item->Width * 8, &Value);
+  BOOLEAN Available = ItemValue (Item, Snapshot, &Value);
 
   Line (Page, Item->Title);
   if (Available) {
     UnicodeSPrint (Text, sizeof Text, L"Current raw value: %u (0x%x)", Value, Value);
     Line (Page, Text);
-  } else if (Item->Bank || Item->OptionCount) {
-    Line (Page, Item->Bank ? L"Current value unavailable." : L"Current value mapping unavailable.");
+  } else {
+    Line (Page, Item->Bank ? L"Current value unavailable." : L"Current value not applicable or unsupported.");
   }
 
   if (Item->OptionCount != 0) {
@@ -130,11 +133,12 @@ Details (PAGE *Page, CONST ITEM *Item, BOOLEAN Setup, BOOLEAN System)
     if (Available && Match == VIEWER_OPTION_AMBIGUOUS) {
       Line (Page, L"Stored value matches multiple options.");
     } else if (Available && Match == VIEWER_OPTION_NONE) {
-      Line (Page, L"Stored value has no matching option.");
+      Line (Page, L"Stored value has no matching visible option.");
     }
     for (UINTN Index = 0; Index < Item->OptionCount; Index++) {
       CHAR16 Row[OPTION_LINE_CAPACITY];
-      UnicodeSPrint (Row, sizeof Row, L"%s%s", Index == Match ? L"[*] " : L"    ", Choices[Index].Label);
+      CONST CHAR16 *Prefix = Index == Match ? L"[*] " : L"    ";
+      UnicodeSPrint (Row, sizeof Row, L"%s%s", Prefix, Choices[Index].Label);
       Line (Page, Row);
       if (Choices[Index].Guards[0] != 0) {
         Line (Page, Choices[Index].Guards);
@@ -142,11 +146,44 @@ Details (PAGE *Page, CONST ITEM *Item, BOOLEAN Setup, BOOLEAN System)
     }
   }
 
-  Line (Page, L"-- Details --");
-  if (!Available && !Item->Bank && !Item->OptionCount) {
-    Line (Page, L"Current value not applicable or unsupported.");
-  }
+  Line (Page, L"-- Diagnostics --");
   Line (Page, Item->Detail);
+}
+
+STATIC VOID
+FormLabel (CHAR16 *Buffer, UINTN Size, CONST FORM *Form, CHAR16 Marker)
+{
+  if (Form->Parent != 0) {
+    UnicodeSPrint (Buffer, Size, L"%c 0x%04x <0x%04x %s", Marker, Form->Id, Form->Parent, Form->Title);
+  } else {
+    UnicodeSPrint (Buffer, Size, L"%c 0x%04x %s", Marker, Form->Id, Form->Title);
+  }
+}
+
+STATIC VOID
+EntryRow (PAGE *Page, VIEWER_COLOR *Color, CONST ITEM *Item, SNAPSHOT Snapshot, BOOLEAN Selected)
+{
+  CHAR16 Text[192], ValueText[32];
+  CHAR16 Mark = Selected ? L'>' : L' ';
+  VIEWER_TONE Tone = ViewerNormal;
+  UINT32 Value = 0;
+
+  if (Item->Target != 0) {
+    UnicodeSPrint (Text, sizeof Text, L"%c [Menu 0x%04x] %s", Mark, Item->Target, Item->Title);
+  } else if (Item->Bank || Item->OptionCount) {
+    if (ItemValue (Item, Snapshot, &Value)) {
+      UnicodeSPrint (ValueText, sizeof ValueText, L"%u", Value);
+      Tone = ViewerAvailable;
+    } else {
+      UnicodeSPrint (ValueText, sizeof ValueText, L"unavailable");
+      Tone = ViewerUnavailable;
+    }
+    UnicodeSPrint (Text, sizeof Text, L"%c [Q] %s | %s", Mark, ValueText, Item->Title);
+  } else {
+    UnicodeSPrint (Text, sizeof Text, L"%c [%s] %s", Mark, Item->Kind, Item->Title);
+  }
+  ViewerColorSet (Color, Selected ? ViewerSelection : Tone);
+  RenderLines (Page, Text, TRUE);
 }
 
 EFI_STATUS EFIAPI
@@ -154,8 +191,11 @@ UefiMain (EFI_HANDLE Image, EFI_SYSTEM_TABLE *System)
 {
   EFI_INPUT_KEY Key;
   EFI_STATUS Status;
-  UINTN Columns = 80, Rows = 25, Selected = 0, FormIndex = 0, ItemIndex = 0, Scroll = 0, ScrollStep = 1, DetailTotal = 0, EventIndex;
-  BOOLEAN InForm = FALSE, Conditions = FALSE, Profile, Setup = FALSE, Sys = FALSE;
+  UINTN Columns = 80, Rows = 25, Scroll = 0, Step = 1, DetailTotal = 0, EventIndex;
+  VIEWER_NAV Nav = {0};
+  VIEWER_COLOR Color;
+  SNAPSHOT Snapshot = {0, 0};
+  BOOLEAN Profile;
 
   (VOID)Image;
   if (System->ConIn == NULL || System->ConOut == NULL || System->BootServices == NULL ||
@@ -168,100 +208,119 @@ UefiMain (EFI_HANDLE Image, EFI_SYSTEM_TABLE *System)
   }
   Profile = Confirmed (System);
   if (Profile && System->RuntimeServices != NULL) {
-    Setup = ViewerRead (System->RuntimeServices->GetVariable, L"Setup", &mSetupGuid, mSetup, sizeof mSetup);
-    Sys = ViewerRead (System->RuntimeServices->GetVariable, L"System", &mSystemGuid, mSystem, sizeof mSystem);
+    Snapshot.Setup = ViewerRead (System->RuntimeServices->GetVariable, L"Setup", &mSetupGuid,
+                                 mSetup, sizeof mSetup, VIEWER_SETUP_MINIMUM);
+    Snapshot.System = ViewerRead (System->RuntimeServices->GetVariable, L"System", &mSystemGuid,
+                                  mSystem, sizeof mSystem, VIEWER_SYSTEM_MINIMUM);
   }
+  Color = ViewerColorInit (System->ConOut);
 
   for (;;) {
     PAGE Page = {System->ConOut, MIN (VIEWER_LINE_WIDTH, Columns - 1), 0, MIN (25U, Rows) - 1, 0};
-    CONST FORM *Form = &Forms[FormIndex];
+    VIEWER_FRAME *Frame = Nav.Depth != 0 ? &Nav.Frames[Nav.Depth - 1] : NULL;
+    CONST FORM *Form = Frame != NULL ? &Forms[Frame->Form] : NULL;
+    CONST ITEM *Item = Form != NULL && Form->Count != 0 ? &Items[Form->Start + Frame->Item] : NULL;
+    CHAR16 Heading[192];
+    BOOLEAN List = Nav.Screen == ViewerOverview || Nav.Screen == ViewerEntries;
+    UINTN Count = Form != NULL ? Form->Count : ARRAY_SIZE (Forms);
+    UINTN *Selected = Frame != NULL ? &Frame->Item : &Nav.Overview;
+
+    ViewerColorSet (&Color, ViewerNormal);
     System->ConOut->ClearScreen (System->ConOut);
-    Line (&Page, L"E320 Advanced Viewer v0.3 | read-only");
-    Line (&Page, Profile ? L"8NET37WW v1.21 | qualified by SMBIOS" : L"Firmware unconfirmed | static catalog only");
-    if (Profile) {
-      Line (&Page, Setup ? L"Setup snapshot available" : L"Setup snapshot unavailable");
-      Line (&Page, Sys ? L"System snapshot available" : L"System snapshot unavailable");
+    Line (&Page, L"E320 Advanced Viewer v0.4 | read-only");
+    if (!Profile) {
+      ViewerColorSet (&Color, ViewerUnavailable);
+      Line (&Page, L"Firmware unconfirmed | catalog only");
+      ViewerColorSet (&Color, ViewerNormal);
     }
-    if (!InForm) {
-      CHAR16 Heading[48];
-      UnicodeSPrint (Heading, sizeof Heading, L"Form %u / %u", (UINT32)(Selected + 1), (UINT32)ARRAY_SIZE (Forms));
-      Line (&Page, Heading);
-      Line (&Page, L"Up/Down: browse | Enter: open | Esc: exit");
-      UINTN Window = MAX (1, Page.Visible);
-      UINTN Start = (Selected / Window) * Window;
-      for (UINTN Index = Start; Index < MIN (Start + Window, ARRAY_SIZE (Forms)); Index++) {
-        CHAR16 Name[160];
-        UnicodeSPrint (Name, sizeof Name, L"%c 0x%04x %s", Index == Selected ? L'>' : L' ',
-                       Forms[Index].Id, Forms[Index].Title);
-        RenderLines (&Page, Name, TRUE);
+    if (Form != NULL) {
+      FormLabel (Heading, sizeof Heading, Form, L' ');
+      RenderLines (&Page, Heading, TRUE);
+    }
+    if (List) {
+      UINTN Start;
+      Line (&Page, L"Arrows / PgUp / PgDn: browse");
+      Line (&Page, Form == NULL ? L"Enter: form | Esc: exit" : L"Enter: detail | C: guards | Esc: back");
+      Step = Page.Visible - 1;
+      Start = (*Selected / Step) * Step;
+      for (UINTN Index = Start; Index < MIN (Start + Step, Count); Index++) {
+        if (Form == NULL) {
+          ViewerColorSet (&Color, Index == *Selected ? ViewerSelection : ViewerNormal);
+          FormLabel (Heading, sizeof Heading, &Forms[Index], Index == *Selected ? L'>' : L' ');
+          RenderLines (&Page, Heading, TRUE);
+        } else {
+          EntryRow (&Page, &Color, &Items[Form->Start + Index], Snapshot, Index == *Selected);
+        }
+      }
+      ViewerColorSet (&Color, ViewerNormal);
+      if (Count == 0) {
+        Line (&Page, L"No visible entries.");
+      } else {
+        UnicodeSPrint (Heading, sizeof Heading, L"%u/%u", (UINT32)(*Selected + 1), (UINT32)Count);
+        Line (&Page, Heading);
       }
     } else {
-      CHAR16 Heading[160];
       PAGE Detail;
-      CONST ITEM *Item = &Items[Form->Start + ItemIndex];
-      UnicodeSPrint (Heading, sizeof Heading, L"Form 0x%04x | %s", Form->Id, Form->Title);
-      RenderLines (&Page, Heading, TRUE);
-      if (!Conditions) {
-        UnicodeSPrint (Heading, sizeof Heading, L"%s %u/%u | %s", Item->Kind,
-                       (UINT32)(ItemIndex + 1), Form->Count, Item->Title);
-        RenderLines (&Page, Heading, TRUE);
+      if (Nav.Screen == ViewerDetail) {
+        UnicodeSPrint (Heading, sizeof Heading, L"%s %u/%u", Item->Kind, (UINT32)(Frame->Item + 1), Form->Count);
+        Line (&Page, Heading);
+        Line (&Page, Item->Target != 0 ? L"Enter: open submenu | Esc: back" : L"PgUp / PgDn: page | Esc: back");
+      } else {
+        Line (&Page, L"PgUp / PgDn: page | Esc: back");
       }
-      Line (&Page, L"Arrows: item | PgUp/PgDn: page");
-      Line (&Page, L"C: guards | Enter: link | Esc: back");
-      ScrollStep = MAX (1, Page.Visible - 1);
-      Detail = (PAGE){Page.Output, Page.Width, Scroll, ScrollStep, 0};
-      if (Conditions) {
-        Line (&Detail, L"-- Form conditions (results unknown) --");
+      Step = Page.Visible - 1;
+      Detail = (PAGE){Page.Output, Page.Width, Scroll, Step, 0};
+      if (Nav.Screen == ViewerConditions) {
+        Line (&Detail, L"-- Form conditions --");
         Line (&Detail, Form->Guards);
       } else {
-        Details (&Detail, Item, Setup, Sys);
+        Details (&Detail, Item, Snapshot);
       }
       DetailTotal = Detail.Total;
-      UnicodeSPrint (Heading, sizeof Heading, L"Page %u/%u", (UINT32)(Scroll / ScrollStep + 1),
-                     (UINT32)((DetailTotal - 1) / ScrollStep + 1));
+      UnicodeSPrint (Heading, sizeof Heading, L"Page %u/%u", (UINT32)(Scroll / Step + 1),
+                     (UINT32)((DetailTotal - 1) / Step + 1));
       Page.Visible = 1;
       Line (&Page, Heading);
     }
     do {
       Status = System->BootServices->WaitForEvent (1, &System->ConIn->WaitForKey, &EventIndex);
       if (EFI_ERROR (Status)) {
-        return Status;
+        break;
       }
       Status = System->ConIn->ReadKeyStroke (System->ConIn, &Key);
     } while (Status == EFI_NOT_READY);
     if (EFI_ERROR (Status)) {
-      return Status;
+      break;
     }
     if (Key.ScanCode == SCAN_ESC) {
-      if (!InForm) {
-        return EFI_SUCCESS;
+      if (!ViewerBack (&Nav)) {
+        Status = EFI_SUCCESS;
+        break;
       }
-      InForm = Conditions = FALSE;
-    } else if (InForm && (Key.UnicodeChar == L'c' || Key.UnicodeChar == L'C')) {
-      Conditions = !Conditions;
+      Scroll = 0;
+    } else if (Nav.Screen == ViewerEntries && (Key.UnicodeChar == L'c' || Key.UnicodeChar == L'C')) {
+      Nav.Screen = ViewerConditions;
       Scroll = 0;
     } else if (Key.UnicodeChar == CHAR_CARRIAGE_RETURN) {
-      if (!InForm) {
-        FormIndex = Selected;
-        ItemIndex = Scroll = 0;
-        InForm = TRUE;
-      } else if (!Conditions) {
-        UINT16 Target = Items[Form->Start + ItemIndex].Target;
-        for (UINTN Index = 0; Target != 0 && Index < ARRAY_SIZE (Forms); Index++) {
-          if (Forms[Index].Id == Target) {
-            FormIndex = Selected = Index;
-            ItemIndex = Scroll = 0;
-            break;
-          }
-        }
+      if (Nav.Screen == ViewerOverview) {
+        ViewerOpenForm (&Nav, Forms, ARRAY_SIZE (Forms), Forms[Nav.Overview].Id);
+      } else if (Nav.Screen == ViewerEntries && Item != NULL) {
+        Nav.Screen = ViewerDetail;
+      } else if (Nav.Screen == ViewerDetail && Item->Target != 0) {
+        ViewerOpenForm (&Nav, Forms, ARRAY_SIZE (Forms), Item->Target);
       }
-    } else if (InForm && (Key.ScanCode == SCAN_PAGE_UP || Key.ScanCode == SCAN_PAGE_DOWN)) {
-      Scroll = ViewerPageOffset (Scroll, ScrollStep, DetailTotal, Key.ScanCode == SCAN_PAGE_DOWN);
-    } else if ((!InForm || !Conditions) && (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN)) {
-      UINTN *Index = InForm ? &ItemIndex : &Selected;
-      UINTN Limit = InForm ? Form->Count : ARRAY_SIZE (Forms);
-      *Index = (*Index + (Key.ScanCode == SCAN_UP ? Limit - 1 : 1)) % Limit;
       Scroll = 0;
+    } else if (Key.ScanCode == SCAN_PAGE_UP || Key.ScanCode == SCAN_PAGE_DOWN) {
+      BOOLEAN Forward = Key.ScanCode == SCAN_PAGE_DOWN;
+      if (List) {
+        *Selected = ViewerMoveSelection (*Selected, Count, Step, Forward);
+      } else {
+        Scroll = ViewerPageOffset (Scroll, Step, DetailTotal, Forward);
+      }
+    } else if (List && (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN)) {
+      *Selected = ViewerMoveSelection (*Selected, Count, 1, Key.ScanCode == SCAN_DOWN);
     }
   }
+  ViewerColorRestore (&Color);
+  return Status;
 }

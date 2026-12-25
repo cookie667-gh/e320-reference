@@ -2,26 +2,89 @@
 #include <assert.h>
 #include <string.h>
 
-STATIC UINTN mCalls;
-STATIC UINT8 mScenario;
+typedef struct {
+  EFI_STATUS Status;
+  UINTN Offered;
+  UINTN Reported;
+  UINT32 Attributes;
+  UINT8 Byte;
+  BOOLEAN Partial;
+} READ_STEP;
+
+STATIC CONST READ_STEP *mSteps;
+STATIC UINTN mCalls, mCount;
 STATIC EFI_GUID mGuid = {0x4dfbbaab, 0x1392, 0x4fde, {0xab, 0xb8, 0xc4, 0x1c, 0xc5, 0xad, 0x7d, 0x5d}};
 
 STATIC EFI_STATUS EFIAPI
 Fixture (CHAR16 *Name, EFI_GUID *Guid, UINT32 *Attrs, UINTN *Size, VOID *Data)
 {
   assert (Name[0] == L'S' && Name[4] == L'p' && Name[5] == 0 && Guid == &mGuid);
-  assert (*Size == 775);
-  mCalls++;
-  *Attrs = mScenario == 6 && mCalls == 2 ? 3 : 7;
-  memset (Data, 0x5a, *Size);
-  if (mScenario == 1) return EFI_NOT_FOUND;
-  if (mScenario == 2 || (mScenario == 4 && mCalls == 2)) *Size -= 1;
-  if (mScenario == 3) {
-    *Size += 1;
-    return EFI_BUFFER_TOO_SMALL;
+  assert (mCalls < mCount);
+  CONST READ_STEP *Step = &mSteps[mCalls++];
+  assert (*Size == Step->Offered);
+  if (Data == NULL) {
+    assert (Attrs == NULL && *Size == 0);
+  } else if (Step->Status == EFI_SUCCESS) {
+    UINTN Write = MIN (Step->Offered, Step->Reported);
+    *Attrs = Step->Attributes;
+    memset (Data, Step->Byte, Write - (Step->Partial && Write != 0));
   }
-  if (mScenario == 5 && mCalls == 2) ((UINT8 *)Data)[0]++;
-  return EFI_SUCCESS;
+  *Size = Step->Reported;
+  return Step->Status;
+}
+
+#define PROBE(N) {EFI_BUFFER_TOO_SMALL, 0, N, 0, 0, FALSE}
+#define GOOD(N) {EFI_SUCCESS, N, N, 7, 0x42, FALSE}
+#define GROW(Old, New) {EFI_BUFFER_TOO_SMALL, Old, New, 0, 0, FALSE}
+
+STATIC VOID
+RunRead (CONST READ_STEP *Steps, UINTN Count, UINTN Minimum, UINTN Capacity, UINTN Expected)
+{
+  UINT8 Buffer[VIEWER_VARIABLE_LIMIT + 1];
+  mSteps = Steps;
+  mCalls = 0;
+  mCount = Count;
+  Buffer[Capacity] = 0xBD;
+  assert (ViewerRead (Fixture, L"Setup", &mGuid, Buffer, Capacity, Minimum) == Expected);
+  assert (mCalls == Count && Buffer[Capacity] == 0xBD);
+  if (Expected != 0) {
+    assert (Buffer[Expected - 1] == 0x42);
+  }
+}
+
+#define READ(Minimum, Capacity, Expected, ...) do { \
+  CONST READ_STEP Steps[] = {__VA_ARGS__}; \
+  RunRead (Steps, sizeof Steps / sizeof Steps[0], Minimum, Capacity, Expected); \
+} while (0)
+
+STATIC VOID
+TestRead (VOID)
+{
+  READ (735, 4096, 735, PROBE (735), GOOD (735), GOOD (735));
+  READ (735, 4096, 4096, PROBE (4096), GOOD (4096), GOOD (4096));
+  READ (21, 4096, 21, PROBE (21), GOOD (21), GOOD (21));
+  READ (21, 4096, 37, PROBE (37), GOOD (37), GOOD (37));
+  READ (735, 4096, 0, PROBE (734));
+  READ (21, 4096, 0, PROBE (20));
+  READ (735, 4096, 0, PROBE (4097));
+  READ (735, 775, 0, PROBE (776));
+  READ (735, 4096, 0, {EFI_NOT_FOUND, 0, 0, 0, 0, FALSE});
+  READ (735, 4096, 0, {EFI_SUCCESS, 0, 0, 0, 0, FALSE});
+  READ (735, 4096, 775, PROBE (735), GROW (735, 775), GOOD (775), GOOD (775));
+  READ (735, 4096, 780, PROBE (775), GOOD (775), GROW (775, 780), GOOD (780), GOOD (780));
+  READ (735, 4096, 0, PROBE (775), GROW (775, 4097));
+  READ (735, 4096, 0, PROBE (775), GROW (775, 775));
+  READ (735, 4096, 0, PROBE (775), GROW (775, 776), GROW (776, 777), GROW (777, 778));
+  READ (735, 4096, 735, PROBE (775), {EFI_SUCCESS, 775, 735, 7, 0x42, FALSE}, GOOD (735));
+  READ (735, 4096, 0, PROBE (775), {EFI_SUCCESS, 775, 734, 7, 0x42, FALSE});
+  READ (735, 4096, 0, PROBE (775), {EFI_SUCCESS, 775, 776, 7, 0x42, FALSE});
+  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 774, 7, 0x42, FALSE});
+  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 3, 0x42, FALSE});
+  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 7, 0x43, FALSE});
+  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_DEVICE_ERROR, 775, 775, 7, 0, FALSE});
+  READ (735, 4096, 0, PROBE (775), {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE},
+        {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE});
+  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE});
 }
 
 #define BIOS "\x00\x12\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
@@ -98,7 +161,6 @@ int
 main (void)
 {
   UINT8 Bytes[] = {0x12, 0x34, 0x56, 0x78};
-  UINT8 Buffer[775];
   UINT32 Value;
 
   TestProfile ();
@@ -111,10 +173,6 @@ main (void)
   assert (!ViewerValue (NULL, 4, 0, 1, 0, 8, &Value));
   assert (!ViewerValue (Bytes, 4, MAX_UINTN, 1, 0, 8, &Value));
   assert (!ViewerValue (Bytes, 4, 0, 1, 7, 2, &Value));
-  for (mScenario = 0; mScenario < 7; mScenario++) {
-    mCalls = 0;
-    assert (ViewerRead (Fixture, L"Setup", &mGuid, Buffer, sizeof Buffer) == (mScenario == 0));
-    assert (mCalls == (mScenario >= 1 && mScenario <= 3 ? 1 : 2));
-  }
+  TestRead ();
   return 0;
 }

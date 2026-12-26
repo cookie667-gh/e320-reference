@@ -23,37 +23,38 @@ VersionMatches (CONST UINT8 *Text, UINTN Length)
   return TRUE;
 }
 
-BOOLEAN
+VIEWER_PROFILE
 ViewerProfile (CONST UINT8 *Table, UINTN Size, UINTN Count)
 {
   UINTN Begin = 0, Seen = 0;
-  BOOLEAN Found = FALSE;
+  BOOLEAN Found = FALSE, Matched = FALSE;
   if (Table == NULL) {
-    return FALSE;
+    return ProfileBadTable;
   }
   while (Size - Begin >= 4 && Seen < Count) {
     UINT8 Type = Table[Begin], Length = Table[Begin + 1];
     UINTN Strings, End;
     if (Length < 4 || Length > Size - Begin) {
-      return FALSE;
+      return ProfileBadTable;
     }
     Strings = End = Begin + Length;
     while (Size - End >= 2 && (Table[End] != 0 || Table[End + 1] != 0)) {
       End++;
     }
     if (Size - End < 2) {
-      return FALSE;
+      return ProfileBadTable;
     }
     Seen++;
     if (Type == 127) {
-      return Found && Length == 4 && End == Strings &&
-             End + 2 == Size && Seen == Count;
+      if (!Found || Length != 4 || End != Strings || End + 2 != Size || Seen != Count) {
+        return ProfileBadTable;
+      }
+      return Matched ? ProfileMatched : ProfileWrongVersion;
     }
     if (Type == 0) {
       UINTN Index = 0, Cursor = Strings;
-      BOOLEAN Matched = FALSE;
       if (Found || Length < 0x12 || Table[Begin + 5] == 0) {
-        return FALSE;
+        return ProfileBadTable;
       }
       while (Cursor < End) {
         UINTN Start = Cursor;
@@ -65,66 +66,124 @@ ViewerProfile (CONST UINT8 *Table, UINTN Size, UINTN Count)
         }
         Cursor++;
       }
-      if (!Matched || Table[Begin + 4] > Index || Table[Begin + 8] > Index) {
-        return FALSE;
+      if (Table[Begin + 5] > Index || Table[Begin + 4] > Index || Table[Begin + 8] > Index) {
+        return ProfileBadTable;
       }
       Found = TRUE;
     }
     Begin = End + 2;
   }
-  return FALSE;
+  return ProfileBadTable;
 }
 
-UINTN
+STATIC VIEWER_READ_STEP *
+ReadStep (VIEWER_READ_REPORT *Report, EFI_GET_VARIABLE Get, CHAR16 *Name, EFI_GUID *Guid,
+          VIEWER_READ_PHASE Phase, UINTN Offered, UINT8 *Buffer)
+{
+  VIEWER_READ_STEP *Step = &Report->Trace[Report->Steps++];
+  Step->Phase = Phase;
+  Step->Offered = Step->Size = Offered;
+  Step->Attributes = VIEWER_NO_ATTRIBUTES;
+  Step->Status = Get (Name, Guid, &Step->Attributes, &Step->Size, Buffer);
+  return Step;
+}
+
+VOID
 ViewerRead (EFI_GET_VARIABLE Get, CHAR16 *Name, EFI_GUID *Guid, UINT8 *Buffer,
-            UINTN Capacity, UINTN Minimum)
+            UINTN Capacity, UINTN Minimum, VIEWER_READ_REPORT *Report)
 {
   UINT8 Check[VIEWER_VARIABLE_LIMIT];
-  UINTN Required = 0;
-  EFI_STATUS Status;
-  if (Get == NULL || Buffer == NULL || Minimum == 0 || Minimum > Capacity ||
-      Capacity > VIEWER_VARIABLE_LIMIT ||
-      Get (Name, Guid, NULL, &Required, NULL) != EFI_BUFFER_TOO_SMALL) {
-    return 0;
+  VIEWER_READ_STEP *Probe, *First, *Second;
+  UINTN Required;
+
+  Report->Size = Report->Steps = 0;
+  Report->State = ReadFailed;
+  if (Get == NULL) {
+    Report->State = ReadNoService;
+    return;
   }
-  for (UINTN Attempt = 0; Attempt < 3; Attempt++) {
-    UINTN First = Required, Second;
-    UINT32 Attributes = 0, CheckAttributes = 0;
-    if (Required < Minimum || Required > Capacity) {
-      return 0;
+  if (Buffer == NULL || Minimum == 0 || Minimum > Capacity || Capacity > VIEWER_VARIABLE_LIMIT) {
+    Report->State = ReadInvalidSize;
+    return;
+  }
+  Probe = ReadStep (Report, Get, Name, Guid, ReadProbe, 0, NULL);
+  if (Probe->Status != EFI_BUFFER_TOO_SMALL) {
+    if (Probe->Status == EFI_NOT_FOUND) {
+      Report->State = ReadMissing;
+    } else if (Probe->Status == EFI_SUCCESS) {
+      Report->State = ReadInvalidSize;
     }
-    for (UINTN Index = 0; Index < First; Index++) {
+    return;
+  }
+  Required = Probe->Size;
+  for (UINTN Attempt = 0; Attempt < VIEWER_READ_ATTEMPTS; Attempt++) {
+    if (Required < Minimum || Required > Capacity) {
+      Report->State = ReadInvalidSize;
+      return;
+    }
+    for (UINTN Index = 0; Index < Required; Index++) {
       Buffer[Index] = 0xA5;
     }
-    Status = Get (Name, Guid, &Attributes, &First, Buffer);
-    if (Status == EFI_BUFFER_TOO_SMALL && First > Required) {
-      Required = First;
+    First = ReadStep (Report, Get, Name, Guid, ReadData, Required, Buffer);
+    if (First->Status == EFI_BUFFER_TOO_SMALL && First->Size > Required) {
+      Required = First->Size;
       continue;
     }
-    if (Status != EFI_SUCCESS || First < Minimum || First > Required) {
-      return 0;
+    if (First->Status != EFI_SUCCESS || First->Size < Minimum || First->Size > Required) {
+      if (First->Status == EFI_NOT_FOUND) {
+        Report->State = ReadMissing;
+      } else if (First->Status == EFI_SUCCESS || First->Status == EFI_BUFFER_TOO_SMALL) {
+        Report->State = ReadInvalidSize;
+      }
+      return;
     }
 
-    Second = First;
-    for (UINTN Index = 0; Index < Second; Index++) {
+    for (UINTN Index = 0; Index < First->Size; Index++) {
       Check[Index] = 0x5A;
     }
-    Status = Get (Name, Guid, &CheckAttributes, &Second, Check);
-    if (Status == EFI_BUFFER_TOO_SMALL && Second > First) {
-      Required = Second;
+    Second = ReadStep (Report, Get, Name, Guid, ReadCompare, First->Size, Check);
+    if (Second->Status == EFI_BUFFER_TOO_SMALL && Second->Size > First->Size) {
+      Required = Second->Size;
       continue;
     }
-    if (Status != EFI_SUCCESS || First != Second || Attributes != CheckAttributes) {
-      return 0;
+    if (Second->Status != EFI_SUCCESS || Second->Size < Minimum || Second->Size > First->Size) {
+      if (Second->Status == EFI_NOT_FOUND) {
+        Report->State = ReadMissing;
+      } else if (Second->Status == EFI_SUCCESS || Second->Status == EFI_BUFFER_TOO_SMALL) {
+        Report->State = ReadInvalidSize;
+      }
+      return;
     }
-    for (UINTN Index = 0; Index < First; Index++) {
+    if (First->Size != Second->Size || First->Attributes == VIEWER_NO_ATTRIBUTES ||
+        First->Attributes != Second->Attributes) {
+      Report->State = ReadMismatch;
+      return;
+    }
+    for (UINTN Index = 0; Index < First->Size; Index++) {
       if (Buffer[Index] != Check[Index]) {
-        return 0;
+        Report->State = ReadMismatch;
+        return;
       }
     }
-    return First;
+    Report->Size = First->Size;
+    Report->State = ReadVerified;
+    return;
   }
-  return 0;
+  Report->State = Required > Capacity ? ReadInvalidSize : ReadUnstable;
+}
+
+VIEWER_FIELD
+ViewerField (BOOLEAN Mapped, CONST VIEWER_READ_REPORT *Report, CONST UINT8 *Buffer,
+             UINTN Offset, UINT8 Width, UINT32 *Value)
+{
+  if (!Mapped) {
+    return FieldUnmapped;
+  }
+  if (Report->State != ReadVerified) {
+    return FieldNoSnapshot;
+  }
+  return ViewerValue (Buffer, Report->Size, Offset, Width, 0, Width * 8, Value) ?
+         FieldValid : FieldInvalid;
 }
 
 BOOLEAN

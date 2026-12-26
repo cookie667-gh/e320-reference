@@ -23,7 +23,8 @@ typedef enum {
   ViewerOverview,
   ViewerEntries,
   ViewerDetail,
-  ViewerConditions
+  ViewerConditions,
+  ViewerDiagnostics
 } VIEWER_SCREEN;
 
 typedef struct {
@@ -35,6 +36,7 @@ typedef struct {
 
 typedef struct {
   VIEWER_SCREEN Screen;
+  VIEWER_SCREEN Resume;
   UINTN Overview;
   UINTN Depth;
   VIEWER_FRAME Frames[VIEWER_MAX_DEPTH];
@@ -65,6 +67,7 @@ CONST CHAR16 *ViewerWrap (CONST CHAR16 *Text, UINTN Width, CHAR16 *Buffer, BOOLE
 
 UINTN ViewerMoveSelection (UINTN Index, UINTN Count, UINTN Step, BOOLEAN Forward);
 BOOLEAN ViewerOpenForm (VIEWER_NAV *Nav, CONST FORM *Forms, UINTN Count, UINT16 Id);
+BOOLEAN ViewerEnter (VIEWER_NAV *Nav, CONST FORM *Forms, UINTN Count, UINT16 ItemTarget);
 BOOLEAN ViewerBack (VIEWER_NAV *Nav);
 VIEWER_COLOR ViewerColorInit (EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *Output);
 VOID ViewerColorSet (VIEWER_COLOR *Color, VIEWER_TONE Tone);

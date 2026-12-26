@@ -23,7 +23,10 @@ Fixture (CHAR16 *Name, EFI_GUID *Guid, UINT32 *Attrs, UINTN *Size, VOID *Data)
   CONST READ_STEP *Step = &mSteps[mCalls++];
   assert (*Size == Step->Offered);
   if (Data == NULL) {
-    assert (Attrs == NULL && *Size == 0);
+    assert (Attrs != NULL && *Size == 0);
+    if (Step->Status == EFI_BUFFER_TOO_SMALL) {
+      *Attrs = 7;
+    }
   } else if (Step->Status == EFI_SUCCESS) {
     UINTN Write = MIN (Step->Offered, Step->Reported);
     *Attrs = Step->Attributes;
@@ -38,59 +41,91 @@ Fixture (CHAR16 *Name, EFI_GUID *Guid, UINT32 *Attrs, UINTN *Size, VOID *Data)
 #define GROW(Old, New) {EFI_BUFFER_TOO_SMALL, Old, New, 0, 0, FALSE}
 
 STATIC VOID
-RunRead (CONST READ_STEP *Steps, UINTN Count, UINTN Minimum, UINTN Capacity, UINTN Expected)
+RunRead (CONST READ_STEP *Steps, UINTN Count, UINTN Minimum, UINTN Capacity, UINTN Expected, VIEWER_READ_STATE State)
 {
   UINT8 Buffer[VIEWER_VARIABLE_LIMIT + 1];
+  VIEWER_READ_REPORT Report;
   mSteps = Steps;
   mCalls = 0;
   mCount = Count;
   Buffer[Capacity] = 0xBD;
-  assert (ViewerRead (Fixture, L"Setup", &mGuid, Buffer, Capacity, Minimum) == Expected);
+  ViewerRead (Fixture, L"Setup", &mGuid, Buffer, Capacity, Minimum, &Report);
+  assert (Report.State == State && Report.Size == Expected && Report.Steps == Count);
+  for (UINTN Index = 0; Index < Count; Index++) {
+    assert (Report.Trace[Index].Status == Steps[Index].Status);
+    assert (Report.Trace[Index].Offered == Steps[Index].Offered);
+    assert (Report.Trace[Index].Size == Steps[Index].Reported);
+  }
+  assert (Report.Trace[0].Phase == ReadProbe);
+  if (Count >= 3 && Expected != 0) {
+    assert (Report.Trace[Count - 1].Phase == ReadCompare);
+    assert (Report.Trace[Count - 1].Attributes == 7);
+  }
   assert (mCalls == Count && Buffer[Capacity] == 0xBD);
   if (Expected != 0) {
     assert (Buffer[Expected - 1] == 0x42);
   }
 }
 
-#define READ(Minimum, Capacity, Expected, ...) do { \
+#define READ(Minimum, Capacity, Expected, State, ...) do { \
   CONST READ_STEP Steps[] = {__VA_ARGS__}; \
-  RunRead (Steps, sizeof Steps / sizeof Steps[0], Minimum, Capacity, Expected); \
+  RunRead (Steps, sizeof Steps / sizeof Steps[0], Minimum, Capacity, Expected, State); \
 } while (0)
 
 STATIC VOID
 TestRead (VOID)
 {
-  READ (735, 4096, 735, PROBE (735), GOOD (735), GOOD (735));
-  READ (735, 4096, 4096, PROBE (4096), GOOD (4096), GOOD (4096));
-  READ (21, 4096, 21, PROBE (21), GOOD (21), GOOD (21));
-  READ (21, 4096, 37, PROBE (37), GOOD (37), GOOD (37));
-  READ (735, 4096, 0, PROBE (734));
-  READ (21, 4096, 0, PROBE (20));
-  READ (735, 4096, 0, PROBE (4097));
-  READ (735, 775, 0, PROBE (776));
-  READ (735, 4096, 0, {EFI_NOT_FOUND, 0, 0, 0, 0, FALSE});
-  READ (735, 4096, 0, {EFI_SUCCESS, 0, 0, 0, 0, FALSE});
-  READ (735, 4096, 775, PROBE (735), GROW (735, 775), GOOD (775), GOOD (775));
-  READ (735, 4096, 780, PROBE (775), GOOD (775), GROW (775, 780), GOOD (780), GOOD (780));
-  READ (735, 4096, 0, PROBE (775), GROW (775, 4097));
-  READ (735, 4096, 0, PROBE (775), GROW (775, 775));
-  READ (735, 4096, 0, PROBE (775), GROW (775, 776), GROW (776, 777), GROW (777, 778));
-  READ (735, 4096, 735, PROBE (775), {EFI_SUCCESS, 775, 735, 7, 0x42, FALSE}, GOOD (735));
-  READ (735, 4096, 0, PROBE (775), {EFI_SUCCESS, 775, 734, 7, 0x42, FALSE});
-  READ (735, 4096, 0, PROBE (775), {EFI_SUCCESS, 775, 776, 7, 0x42, FALSE});
-  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 774, 7, 0x42, FALSE});
-  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 3, 0x42, FALSE});
-  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 7, 0x43, FALSE});
-  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_DEVICE_ERROR, 775, 775, 7, 0, FALSE});
-  READ (735, 4096, 0, PROBE (775), {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE},
+  READ (735, 4096, 735, ReadVerified, PROBE (735), GOOD (735), GOOD (735));
+  READ (735, 4096, 4096, ReadVerified, PROBE (4096), GOOD (4096), GOOD (4096));
+  READ (21, 4096, 21, ReadVerified, PROBE (21), GOOD (21), GOOD (21));
+  READ (21, 4096, 37, ReadVerified, PROBE (37), GOOD (37), GOOD (37));
+  READ (735, 4096, 0, ReadInvalidSize, PROBE (734));
+  READ (21, 4096, 0, ReadInvalidSize, PROBE (20));
+  READ (735, 4096, 0, ReadInvalidSize, PROBE (4097));
+  READ (735, 775, 0, ReadInvalidSize, PROBE (776));
+  READ (735, 4096, 0, ReadMissing, {EFI_NOT_FOUND, 0, 0, 0, 0, FALSE});
+  READ (735, 4096, 0, ReadInvalidSize, {EFI_SUCCESS, 0, 0, 0, 0, FALSE});
+  READ (735, 4096, 775, ReadVerified, PROBE (735), GROW (735, 775), GOOD (775), GOOD (775));
+  READ (735, 4096, 780, ReadVerified, PROBE (775), GOOD (775), GROW (775, 780), GOOD (780), GOOD (780));
+  READ (735, 4096, 0, ReadInvalidSize, PROBE (775), GROW (775, 4097));
+  READ (735, 4096, 0, ReadInvalidSize, PROBE (775), GROW (775, 775));
+  READ (735, 4096, 0, ReadUnstable, PROBE (775), GROW (775, 776), GROW (776, 777), GROW (777, 778));
+  READ (735, 4096, 735, ReadVerified, PROBE (775), {EFI_SUCCESS, 775, 735, 7, 0x42, FALSE}, GOOD (735));
+  READ (735, 4096, 0, ReadInvalidSize, PROBE (775), {EFI_SUCCESS, 775, 734, 7, 0x42, FALSE});
+  READ (735, 4096, 0, ReadInvalidSize, PROBE (775), {EFI_SUCCESS, 775, 776, 7, 0x42, FALSE});
+  READ (735, 4096, 0, ReadMismatch, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 774, 7, 0x42, FALSE});
+  READ (735, 4096, 0, ReadMismatch, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 3, 0x42, FALSE});
+  READ (735, 4096, 0, ReadMismatch, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 7, 0x43, FALSE});
+  READ (735, 4096, 0, ReadFailed, PROBE (775), GOOD (775), {EFI_DEVICE_ERROR, 775, 775, 7, 0, FALSE});
+  READ (735, 4096, 0, ReadMismatch, PROBE (775), {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE},
         {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE});
-  READ (735, 4096, 0, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE});
+  READ (735, 4096, 0, ReadMismatch, PROBE (775), GOOD (775), {EFI_SUCCESS, 775, 775, 7, 0x42, TRUE});
+  READ (735, 4096, 0, ReadMissing, PROBE (775), {EFI_NOT_FOUND, 775, 775, 0, 0, FALSE});
+  READ (735, 4096, 0, ReadFailed, PROBE (775), {EFI_SECURITY_VIOLATION, 775, 775, 0, 0, FALSE});
+  VIEWER_READ_REPORT Report = {0};
+  UINT8 Buffer[2] = {0xAA, 0x55};
+  UINT32 Value = 0;
+  ViewerRead (NULL, L"Setup", &mGuid, Buffer, sizeof Buffer, 1, &Report);
+  assert (Report.State == ReadNoService && Report.Steps == 0);
+  assert (ViewerField (FALSE, &Report, Buffer, 0, 1, &Value) == FieldUnmapped);
+  assert (ViewerField (TRUE, &Report, Buffer, 0, 1, &Value) == FieldNoSnapshot);
+  Report.State = ReadVerified;
+  Report.Size = sizeof Buffer;
+  assert (ViewerField (TRUE, &Report, Buffer, 1, 2, &Value) == FieldInvalid && Value == 0);
+  assert (ViewerField (TRUE, &Report, Buffer, 0, 2, &Value) == FieldValid && Value == 0x55AA);
+
 }
 
 #define BIOS "\x00\x12\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 #define VERSION "8NET37WW (1.21)"
 #define END "\x7f\x04\x00\x00\x00\x00"
 #define BOOT_TABLE(Version) BIOS Version "\x00\x00" END
+
+STATIC BOOLEAN
+ProfileMatches (CONST UINT8 *Table, UINTN Size, UINTN Count)
+{
+  return ViewerProfile (Table, Size, Count) == ProfileMatched;
+}
 
 STATIC VOID
 TestProfile (VOID)
@@ -112,49 +147,52 @@ TestProfile (VOID)
   UINT8 Table[128];
   UINTN Index, Length, Offset = sizeof BIOS - 1, KnownSize = sizeof Known - 1;
 
-  assert (ViewerProfile (Known, KnownSize, 2));
-  assert (ViewerProfile (Padded, sizeof Padded - 1, 2));
+  STATIC CONST UINT8 Wrong[] = BOOT_TABLE("8NET37WW (1.22)");
+  assert (ViewerProfile (Wrong, sizeof Wrong - 1, 2) == ProfileWrongVersion);
+  assert (ViewerProfile (Double, sizeof Double - 1, 3) == ProfileBadTable);
+  assert (ProfileMatches (Known, KnownSize, 2));
+  assert (ProfileMatches (Padded, sizeof Padded - 1, 2));
   for (Index = 0; Index < sizeof Rejected / sizeof Rejected[0]; Index++) {
     Length = strlen (Rejected[Index]);
     memcpy (Table, BIOS, Offset);
     memcpy (Table + Offset, Rejected[Index], Length);
     memcpy (Table + Offset + Length, "\x00\x00" END, sizeof END + 1);
-    assert (!ViewerProfile (Table, Offset + Length + sizeof END + 1, 2));
+    assert (!ProfileMatches (Table, Offset + Length + sizeof END + 1, 2));
   }
   for (Index = 0; Index < KnownSize; Index++) {
-    assert (!ViewerProfile (Known, Index, 2));
+    assert (!ProfileMatches (Known, Index, 2));
   }
-  assert (!ViewerProfile (NULL, 0, 0));
-  assert (!ViewerProfile (Known, KnownSize, 1));
-  assert (!ViewerProfile (Known, KnownSize, 3));
-  assert (!ViewerProfile (Known, sizeof Known, 2));
-  assert (!ViewerProfile (Double, sizeof Double - 1, 3));
-  assert (!ViewerProfile (AfterEnd, sizeof AfterEnd - 1, 4));
-  assert (!ViewerProfile (EndWithStrings, sizeof EndWithStrings - 1, 2));
-  assert (!ViewerProfile (LongEnd, sizeof LongEnd - 1, 2));
-  assert (!ViewerProfile ((CONST UINT8 *)END, sizeof END - 1, 1));
+  assert (!ProfileMatches (NULL, 0, 0));
+  assert (!ProfileMatches (Known, KnownSize, 1));
+  assert (!ProfileMatches (Known, KnownSize, 3));
+  assert (!ProfileMatches (Known, sizeof Known, 2));
+  assert (!ProfileMatches (Double, sizeof Double - 1, 3));
+  assert (!ProfileMatches (AfterEnd, sizeof AfterEnd - 1, 4));
+  assert (!ProfileMatches (EndWithStrings, sizeof EndWithStrings - 1, 2));
+  assert (!ProfileMatches (LongEnd, sizeof LongEnd - 1, 2));
+  assert (!ProfileMatches ((CONST UINT8 *)END, sizeof END - 1, 1));
 
   memcpy (Table, Strings, sizeof Strings - 1);
-  assert (!ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (!ProfileMatches (Table, sizeof Strings - 1, 2));
   Table[4] = 1;
   Table[5] = 2;
   Table[8] = 3;
-  assert (ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (ProfileMatches (Table, sizeof Strings - 1, 2));
   Table[4] = 4;
-  assert (!ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (!ProfileMatches (Table, sizeof Strings - 1, 2));
   Table[4] = 1;
   Table[8] = 4;
-  assert (!ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (!ProfileMatches (Table, sizeof Strings - 1, 2));
   Table[8] = 3;
   Table[5] = 0;
-  assert (!ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (!ProfileMatches (Table, sizeof Strings - 1, 2));
   Table[5] = 4;
-  assert (!ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (!ProfileMatches (Table, sizeof Strings - 1, 2));
   Table[5] = 255;
-  assert (!ViewerProfile (Table, sizeof Strings - 1, 2));
+  assert (!ProfileMatches (Table, sizeof Strings - 1, 2));
   memcpy (Table, Known, KnownSize);
   Table[1] = 6;
-  assert (!ViewerProfile (Table, KnownSize, 2));
+  assert (!ProfileMatches (Table, KnownSize, 2));
 }
 
 int

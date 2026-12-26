@@ -27,7 +27,7 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('{3, L"3 (0x03) | 日本語", L"", 0}', option_table)
 
         self.assertIn('L"HDD Configuration", 15, 1,', text)
-        self.assertIn('L"HDD Configuration", 55, 15,', text)
+        self.assertIn('L"HDD Configuration / Software Feature Mask Configuration", 55, 15,', text)
         self.assertIn("empty title token", text)
         self.assertIn("constant false", text)
         self.assertNotIn("Q000D ONE_OF", text)

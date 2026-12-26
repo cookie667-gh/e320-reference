@@ -97,13 +97,32 @@ ViewerOpenForm (VIEWER_NAV *Nav, CONST FORM *Forms, UINTN Count, UINT16 Id)
 }
 
 BOOLEAN
+ViewerEnter (VIEWER_NAV *Nav, CONST FORM *Forms, UINTN Count, UINT16 ItemTarget)
+{
+  if (Nav->Screen == ViewerOverview && Nav->Overview < Count) {
+    return ViewerOpenForm (Nav, Forms, Count, Forms[Nav->Overview].Id);
+  }
+  if (Nav->Screen == ViewerEntries && Nav->Depth != 0 &&
+      Nav->Frames[Nav->Depth - 1].Item < Forms[Nav->Frames[Nav->Depth - 1].Form].Count) {
+    if (ItemTarget != 0) {
+      return ViewerOpenForm (Nav, Forms, Count, ItemTarget);
+    }
+    Nav->Screen = ViewerDetail;
+    return TRUE;
+  }
+  return FALSE;
+}
+
+BOOLEAN
 ViewerBack (VIEWER_NAV *Nav)
 {
   if (Nav->Screen == ViewerOverview) {
     return FALSE;
   }
   if (Nav->Screen == ViewerEntries) {
-    Nav->Screen = --Nav->Depth == 0 ? ViewerOverview : ViewerDetail;
+    Nav->Screen = --Nav->Depth == 0 ? ViewerOverview : ViewerEntries;
+  } else if (Nav->Screen == ViewerDiagnostics) {
+    Nav->Screen = Nav->Resume;
   } else {
     Nav->Screen = ViewerEntries;
   }

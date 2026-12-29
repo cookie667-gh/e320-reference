@@ -1,0 +1,59 @@
+E320 Advanced Viewer v0.5 – Prüfprotokoll
+
+Basis
+  GitHub feature/e320-hii-passive-inventory auf
+  85e86b7cb53a27856b57780a28b695650e54c398 (v0.4).
+  Verifiziert auf dem Host und unter OVMF. Keine Ausführung am E320.
+
+Statische Überprüfung
+  varstores.tsv und IFR-JSON: Setup 775 Byte, System 21 Byte.
+  Maximales exklusives Feldende der sichtbaren numerischen Bindungen:
+  Setup Q00A3, 0x02DE + 1 = 735; System Q0021, 0x0014 + 1 = 21.
+  IFR-Knoten der Quelle enthalten keine EDK-II-Bit-VarStore-Markierung.
+  Bytezuordnung und Feldbreite stimmen in Fragen-TSV und IFR-JSON überein.
+  Direktes Lesen und Request-Größenprobe im Lenovo-Modul statisch geprüft.
+  Die statische Prüfung belegt keine real gemeldeten Größen oder Attribute.
+
+Host
+  Values.c + values-test.c und View.c + view-test.c mit GCC 14.2.0,
+  -std=c11 -Wall -Wextra -Werror -fshort-wchar
+  -fsanitize=address,undefined -no-pie und EDK-II-Headern: bestanden.
+  Abdeckung: fehlendes, falsch versioniertes und ungültiges Profil,
+  fehlende Variable, Firmwarefehler, Statusverlauf jeder Abfrage,
+  bestätigte Datenlängen und Attribute, Wachstum, Größenobergrenze,
+  unterschiedlich vorbefüllte Puffer, abweichender Inhalt, unverfügbare
+  und ungültige Felder, 1/2/4-Byte-Little-Endian und Bitextraktionsgrenzen.
+  Navigation: direkte Eintragsliste per Ziel-Form-ID, gleichnamige Formen,
+  Rückweg mit erhaltener Auswahl, normale Detailansicht, Rückkehr aus
+  der Diagnose, Seitengrenzen und Farb-/Monochrom-Fallback.
+  5 Katalogtests, 16 HII-Tests und 14 Offline-Browser-Tests bestanden.
+  Der Browser testete die unveränderten HTML-Bytes in about:blank,
+  weil file:// in der verwalteten Chromium-Umgebung blockiert war.
+
+Build und Medium
+  Linux x64; GCC 14.2.0; EDK II 46548b1adac82211d8d11da12dd914f41e7aa775.
+  Zwei RELEASE-Builds in getrennten Ausgabeordnern mit neu aufgebautem
+  Plattformverzeichnis erzeugten bytegleiche EFI-Dateien und Kataloge.
+  SHA-256 des generierten Katalogs:
+  2ef3749d266be874d2afd9601a78736971402cd8872254bce548e92d8b857053
+  PE32+ x86-64, EFI-Application-Subsystem, leere PE-Importverzeichnisse.
+  64 MiB Image, gültige MBR-Signatur, FAT32-LBA-Partition ab LBA 2048.
+  BOOTX64.EFI aus dem Abbild per mcopy extrahiert und bytegleich verglichen.
+  Produktionsaufrufe und Profilprüfung statisch geprüft, siehe safety-audit.md.
+
+Virtuelle Prüfung
+  QEMU 10.0.13, Q35/TCG, x64-OVMF, ausgeliefertes USB-Abbild schreibgeschützt,
+  kein Netzwerk, temporärer OVMF-Variablenspeicher pro Lauf.
+  - Standard-OVMF: Katalog, Diagnose mit übersprungenen Leseaufrufen.
+    Beide HDD-Formulare per Enter direkt geöffnet. Esc kehrte zur jeweils
+    markierten Zeile zurück. Normale Ansichten ohne technische IDs.
+  - Passendes künstliches SMBIOS und Setup 735 Byte: Listenwert 5 und
+    Optionsmarkierung. Diagnose: Größenprobe EFI_BUFFER_TOO_SMALL,
+    Leseerfolg, bestätigte Größen und Attribute 0x00000007.
+  - Setup 734 Byte: ungültige Größe sichtbar, kein Wert und keine Markierung.
+  - Setup 775 Byte: synthetischer Rohwert 42, keine passende Option.
+  - Künstliches SMBIOS mit 1.22: Diagnose meldet Versionskonflikt.
+  - Passendes künstliches SMBIOS, Variablen fehlen: EFI_NOT_FOUND und
+    unavailable bei der betroffenen Frage.
+  Die temporären Variablenspeicher blieben während der beobachteten
+  Bedienung bytegleich. Diagnoseausgaben enthielten keine Variableninhalte.

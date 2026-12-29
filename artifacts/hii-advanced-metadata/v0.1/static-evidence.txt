@@ -1,0 +1,76 @@
+E320 Advanced metadata static evidence
+PlatformSetupAdvancedDxe.efi SHA-256 8cb314596358995db698d20a36d1ba046a141aade86242650e312136b7a1ed6a
+SystemFormBrowser2Dxe.efi SHA-256 eef775343b6f23b06f57ceccddaba71425f0c87e60c6c06a6c6daded1d6bcb8b
+SystemHiiDatabaseDxe.efi SHA-256 aec24b7bbcd936983935177bef7462f04db1d726045f4c2ef206dd40ba1197b6
+Official FL1 SHA-256 782f83a785b0e360e6d5d7d48dae0c1a6f9da160d97bba26a2dc89d346457c51
+PASS private GUID, package-list/FormSet IDs, FFS ID, constructor, DB slots and offline title
+
+Browser default table (PE offsets / RVAs)
+  0x280 59bfc760-3a82-4656-b1e1-d90a499aea84
+  0x290 61912fa5-d42a-4f3f-955d-bb07b8dd1f57
+  0x2A0 480b3204-c23c-4ae1-bb16-a73fadda475f
+  0x2B0 2c0eeabd-4107-44a8-a787-2e38ffc52b2b
+  0x2C0 348ca223-637b-4430-baf3-1ce5d322b3fd
+  0x2D0 a7f26116-cfdc-4296-8224-ed7d140170c7
+  0x2E0 00000000-0000-0000-0000-000000000000
+
+GUID literal scan counts: {'.depex': 275, '.efi': 333, '.te': 2}
+  advanced-private little-endian PlatformSetupAdvancedDxe.efi 0x2E0
+  advanced-private data1-le PlatformSetupAdvancedDxe.efi 0x2E0
+  alternate-table little-endian SystemFormBrowser2Dxe.efi 0x3810
+  alternate-table data1-le SystemFormBrowser2Dxe.efi 0x3810
+
+PlatformSetupAdvancedDxe.efi selected instructions (PE RVAs)
+  0x3B88A mov QWORD PTR [rip+0x45b7],rcx # 0x3fe48
+  0x3B948 call QWORD PTR [rax+0x98]
+  0x3B8FA call QWORD PTR [r9+0x40]
+  0x3BD70 xor ebx,ebx
+  0x3BDC5 lea esi,[rbx+0x2]
+  0x3BDD6 lea rdx,[rip+0xfffffffffffc4513] # 0x2f0
+  0x3BE03 mov QWORD PTR [rip+0x444e],rbx # 0x40258
+  0x3BE1D lea r9,[rip+0x443c] # 0x40260
+  0x3BE2A call QWORD PTR [rax]
+  0x3BE54 mov edi,0x10
+  0x3BE66 mov DWORD PTR [rax],edi
+  0x3BE68 mov WORD PTR [rax+0x4],si
+  0x3BE6C mov WORD PTR [rax+0x6],bx
+  0x3BE70 mov rdx,QWORD PTR [rip+0x43e9] # 0x40260
+  0x3BE77 lea rcx,[rip+0x43da] # 0x40258
+  0x3BE81 mov QWORD PTR [rax+0x8],rdx
+  0x3BE8C lea rdx,[rip+0xfffffffffffc444d] # 0x2e0
+  0x3BE96 call QWORD PTR [r10+0x80]
+  0x3CDA2 call QWORD PTR [rax+0x80]
+  0x3F183 call QWORD PTR [r10+0x80]
+  RIP-relative annotations to 0x2E0: 0x3BE8C
+
+SystemHiiDatabaseDxe.efi selected instructions (PE RVAs)
+  0x026A1 lea rdx,[rbx+0x20]
+  0x026A9 mov QWORD PTR [rbx+0x18],rsi
+  0x04A6E mov QWORD PTR [rbx+0x10],r13
+  0x04AAF mov QWORD PTR [rdi],rax
+  0x05658 cmp QWORD PTR [rax-0x8],rdx
+  0x05671 mov rax,QWORD PTR [rax-0x10]
+  0x05675 mov QWORD PTR [r8],rax
+
+SystemFormBrowser2Dxe.efi selected instructions (PE RVAs)
+  0x078C4 lea rcx,[rip+0xffffffffffffbf45] # 0x3810
+  0x078D2 call QWORD PTR [rax+0x140]
+  0x078E5 lea rax,[rip+0xffffffffffff8994] # 0x280
+  0x078FE mov rax,QWORD PTR [rax]
+  0x0793A call QWORD PTR [rax+0x140]
+  0x079A4 mov rax,QWORD PTR [rax+0x8]
+  0x079A8 cmp QWORD PTR [rdx+rcx*8],rax
+  0x079C1 movzx r8d,WORD PTR [rax+0x6]
+  0x079CB movzx edx,WORD PTR [rax+0x4]
+  0x079D8 call 0x71b0
+  0x079E7 mov QWORD PTR [r11+rax*8],0x0
+  0x0721C mov WORD PTR [rcx+0x22],ax
+  0x07241 call 0x150c0
+  0x0728B call 0x23d9c
+  0x0740F cmp QWORD PTR [rcx+0x30],rax
+  0x15128 call QWORD PTR [rax+0x8]
+  0x1519F call QWORD PTR [rax+0x8]
+  0x1A40C call 0x150c0
+  0x08CD5 call 0x4670
+  0x086E3 call QWORD PTR [rax+0x50]
+  RIP-relative annotations to 0x3810: 0x78C4

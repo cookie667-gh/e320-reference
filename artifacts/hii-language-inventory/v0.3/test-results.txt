@@ -1,0 +1,52 @@
+E320 EFI Inspector · passive HII-Sprachinventur v0.3
+Vergleichsbasis: 2a72a4738ed08828adb860768d0c7c504cc25367
+EDK II: edk2-stable202511, 46548b1adac82211d8d11da12dd914f41e7aa775
+Plattform: Linux x64 Host. Keine EFI- oder Firmwareausführung.
+
+Hosttests
+---------
+E320_EDK2=/pfad/zu/edk2 E320_ADVANCED_PE=/pfad/zu/PlatformSetupAdvancedDxe.efi \
+  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=efi/tools python3 -m unittest discover -s efi/tests -v
+
+8 HII-Parser-Tests bestanden, einschließlich des Original-PE-Abgleichs.
+6 Sprachinventur-Tests bestanden. Das native Fixtures-Programm durchläuft 25
+synthetische Fälle und prüft je Fall Anzahl und Argumente der Aufrufe.
+Erfolgreiche Haupt- und Sekundärabfragen, Größenwiederholung beider Methoden,
+Wiederholungslimit, Größenüberlauf, zu kleine oder geänderte Größen,
+fortgeschriebene Teilantwort, Terminierung, Daten nach NUL, ungültige Sprachtags,
+Codeanzahl, Ausgabe bei EFI_INVALID_LANGUAGE, Mehrdeutige Primärcodes beim Präfixvergleich,
+inkonsistenter Sekundärsuffix, fehlender Publisher und String-Dienst,
+fehlende STRINGS-Mitgliedschaft, nicht ausführbarer Codebereich und Mehr-Handle-Fehlerisolation.
+NewString, GetString und SetString sind im Fixture mit Abbruchfallen belegt
+und wurden in keinem Fall aufgerufen. Die Protokollauflösung akzeptiert dort
+nur die HII-String-GUID auf dem Test-Publisher.
+
+CHROMIUM=/usr/bin/chromium node --test tests/offline-viewer.test.cjs
+14 Viewer-Browsertests bestanden.
+
+Statische Builds und Pfadtrennung
+---------------------------------
+E320_KEEP_TEST_SYMBOLS=1 efi/tools/build.sh /pfad/zu/edk2 /pfad/zur/basis
+E320_KEEP_TEST_SYMBOLS=1 E320_BUILD_LANGUAGE_INVENTORY=1 \
+  efi/tools/build.sh /pfad/zu/edk2 /pfad/zur/ausgabe
+
+Basis aus dem vorherigen Repository-Stand bauen. Beide vorhandenen Profile
+mit cmp zwischen Basis und aktualisiertem Build vergleichen.
+PASS: E320Inspector.efi und E320Inspector-OVMF.efi byteidentisch.
+PASS: E320Inspector-Languages.efi ist eine x64 PE32+ EFI-Anwendung.
+PASS: string_languages und passive-languages nur im optionalen Binary.
+PASS: Der UTF-16-Exportdateiname HII-%04u.bin ist nur im OVMF-Profil.
+
+Präprozessierte efi/Hii.c und efi/HiiLanguages.c für VM_EXPORT=0 mit
+INSPECTOR_HII_LANGUAGES=0 und =1 geprüft. Beide Makros für das Host-Preprocessing
+als INSPECTOR_VM_EXPORT und INSPECTOR_HII_LANGUAGES an cc -E übergeben.
+Die Includes stammen aus edk2/MdePkg/Include und edk2/MdePkg/Include/X64.
+PASS: Der Standardpfad hat keine GetLanguages- oder GetSecondaryLanguages-Aufrufe.
+PASS: Das Sprachprofil hat keinen Paketexport, keine String-Tokenfunktionen,
+keine HII-Registrierungs-, Config-Access-, Config-Routing- oder Browseraufrufe.
+PASS: Präprozessieren mit beiden Funktionen aktiv ergibt den vorgesehenen #error.
+PASS: objdump -d -M intel E320Inspector-Languages.debug --disassemble=Query
+zeigt als indirekte Aufrufe ausschließlich die String-Slots +0x18 und +0x20.
+
+Keine E320-, OVMF- oder sonstigen UEFI-Laufzeittests in diesem Arbeitspaket.
+SHA256SUMS.txt bezieht sich auf die erzeugten Dateien im externen Build-Verzeichnis.

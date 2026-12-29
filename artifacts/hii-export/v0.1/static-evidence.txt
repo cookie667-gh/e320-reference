@@ -1,0 +1,226 @@
+E320 HII export static audit
+Original FL1 SHA-256 782f83a785b0e360e6d5d7d48dae0c1a6f9da160d97bba26a2dc89d346457c51
+Corpus: 333 PE-named files, 2 TE-named files
+GUID literals (HiiDatabase, ef9fc172-a1b2-4693-b327-6d32fc416042): 26 modules
+GUID literals (HiiString, 0fd96974-23aa-4cdc-b9cb-98d17750322a): 24 modules
+GUID literals (HiiPackageList, 6a1ee763-d47a-43b4-aabe-ef1de2ab56fc): 0 modules
+GUID literals (ReadyToBoot, 7ce88fb3-4bd7-4679-87a8-a8d8dee50d2b): 107 modules
+PlatformSetupAdvancedDxe.efi SHA-256 8cb314596358995db698d20a36d1ba046a141aade86242650e312136b7a1ed6a
+SystemFormBrowser2Dxe.efi SHA-256 eef775343b6f23b06f57ceccddaba71425f0c87e60c6c06a6c6daded1d6bcb8b
+SystemFrameworkHiiDatabaseDxe.efi SHA-256 857b97b2d0a269d5c4a9351b1981da2dd3d5e3904f1545909d4595a68ba1d8e5
+SystemHiiDatabaseDxe.efi SHA-256 aec24b7bbcd936983935177bef7462f04db1d726045f4c2ef206dd40ba1197b6
+
+Lenovo HII database and HII string vtable RVAs
+  file 0x348 slot +0x00 -> RVA 0x49B0
+  file 0x350 slot +0x08 -> RVA 0x4ADC
+  file 0x358 slot +0x10 -> RVA 0x4C3C
+  file 0x360 slot +0x18 -> RVA 0x4DF4
+  file 0x368 slot +0x20 -> RVA 0x4F78
+  file 0x370 slot +0x28 -> RVA 0x5034
+  file 0x378 slot +0x30 -> RVA 0x5120
+  file 0x380 slot +0x38 -> RVA 0x51E0
+  file 0x388 slot +0x40 -> RVA 0x5370
+  file 0x390 slot +0x48 -> RVA 0x552C
+  file 0x398 slot +0x50 -> RVA 0x5634
+  file 0x320 slot +0x00 -> RVA 0x649C
+  file 0x328 slot +0x08 -> RVA 0x6A50
+  file 0x330 slot +0x10 -> RVA 0x6BE8
+  file 0x338 slot +0x18 -> RVA 0x6D20
+  file 0x340 slot +0x20 -> RVA 0x6E34
+
+Advanced PE resource directory
+  RVA 0x0, size 0x0
+
+Lenovo export capacity checks and callback dispatch
+  0x02B83 add rax,QWORD PTR [rsp+0x88]
+  0x02B8B cmp rax,QWORD PTR [rsp+0x90]
+  0x02B93 ja 0x2bea
+  0x02B95 mov rcx,QWORD PTR [rsp+0x70]
+  0x02B9A lea r8,[rdi-0x10]
+  0x02B9E mov r9b,0x1
+  0x02BA1 mov edx,0x4
+  0x02BA6 mov QWORD PTR [rsp+0x20],r15
+  0x02BAB call 0x26f0
+  0x02D41 add rax,r9
+  0x02D44 cmp rax,QWORD PTR [rsp+0x80]
+  0x02D4C ja 0x2dc3
+  0x02D4E mov r9b,BYTE PTR [rdi-0xd]
+  0x02D52 mov QWORD PTR [rsp+0x20],rdx
+  0x02D57 lea r8,[rdi-0x18]
+  0x02D5B mov edx,0x4
+  0x02D60 mov rcx,r15
+  0x02D63 call 0x26f0
+  0x0316D add rax,r9
+  0x03170 cmp rax,QWORD PTR [rsp+0x80]
+  0x03178 ja 0x3201
+  0x0317E mov QWORD PTR [rsp+0x20],rdx
+  0x03183 lea r8,[rdi-0x18]
+  0x03187 mov r9b,0x4
+  0x0318A mov edx,0x4
+  0x0318F mov rcx,r14
+  0x03192 call 0x26f0
+  0x035F5 add rax,r9
+  0x035F8 cmp rax,QWORD PTR [rsp+0x80]
+  0x03600 ja 0x3689
+  0x03606 mov QWORD PTR [rsp+0x20],rdx
+  0x0360B lea r8,[rdi-0x18]
+  0x0360F mov r9b,0x5
+  0x03612 mov edx,0x4
+  0x03617 mov rcx,r14
+  0x0361A call 0x26f0
+  0x03A3A add rax,rbp
+  0x03A3D add rax,r9
+  0x03A40 cmp rax,rdx
+  0x03A43 ja 0x3ade
+  0x03A49 mov r9b,0x6
+  0x03A4C mov r8,rbx
+  0x03A4F mov edx,0x4
+  0x03A54 mov QWORD PTR [rsp+0x20],r10
+  0x03A59 call 0x26f0
+  0x03BF5 add rax,r9
+  0x03BF8 cmp rax,QWORD PTR [rsp+0x80]
+  0x03C00 ja 0x3c57
+  0x03C02 mov QWORD PTR [rsp+0x20],rdx
+  0x03C07 lea r8,[rdi-0x10]
+  0x03C0B mov r9b,0x7
+  0x03C0E mov edx,0x4
+  0x03C13 mov rcx,r15
+  0x03C16 call 0x26f0
+  0x03E8F add rax,r14
+  0x03E92 cmp rax,QWORD PTR [rsp+0x70]
+  0x03E97 ja 0x3ed8
+  0x03E99 mov r9b,0x8
+  0x03E9C mov r8,rdi
+  0x03E9F mov edx,0x4
+  0x03EA4 mov rcx,r12
+  0x03EA7 mov QWORD PTR [rsp+0x20],r13
+  0x03EAC call 0x26f0
+  0x041AA cmp rax,QWORD PTR [rsp+0x90]
+  0x041B2 ja 0x4206
+  0x041B4 mov rax,QWORD PTR [rsp+0x78]
+  0x041B9 lea r8,[rdi-0x10]
+  0x041BD mov r9b,0x9
+  0x041C0 mov edx,0x4
+  0x041C5 mov rcx,r14
+  0x041C8 mov QWORD PTR [rsp+0x20],rax
+  0x041CD call 0x26f0
+  0x04F8D test rbx,rbx
+  0x04F90 je 0x5021
+  0x04F96 test rdx,rdx
+  0x04F99 je 0x5021
+  0x04F9F mov r9,QWORD PTR [r8]
+  0x04FF0 mov QWORD PTR [rsp+0x20],r9
+  0x04FF5 lea r9,[rsp+0x40]
+  0x04FFA call 0x4704
+  0x04FFF test rax,rax
+  0x05002 js 0x502b
+  0x05009 cmp QWORD PTR [rbx],rax
+  0x0500C jae 0x501d
+  0x0500E mov QWORD PTR [rbx],rax
+  0x05011 movabs rax,0x8000000000000005
+  0x0501B jmp 0x502b
+  0x029A0 mov r8,rbx
+  0x029A3 mov QWORD PTR [rsp+0x20],r15
+  0x029A8 call QWORD PTR [rsi-0x10]
+  0x029AB mov rsi,QWORD PTR [rsi]
+  0x029AE cmp rsi,rbp
+
+Manually identified registration callsites (verify protocol pointer and event dataflow)
+SystemFormBrowser2Dxe.efi
+  0x046EE call QWORD PTR [rax+0x160]
+  0x046F4 lea rax,[rsp+0x58]
+  0x046F9 mov QWORD PTR [rsp+0x28],rax
+  0x046FE mov QWORD PTR [rsp+0x20],0x2
+  0x04707 lea r9,[rip+0xc562]
+  0x0470E xor r8d,r8d
+  0x04711 mov dl,0x2
+  0x04713 mov rcx,QWORD PTR [rip+0x20e86]
+  0x0471A mov rax,QWORD PTR [rip+0x20e7f]
+  0x04721 call QWORD PTR [rax+0x28]
+SystemFrameworkHiiDatabaseDxe.efi
+  0x01114 lea rax,[rsp+0x70]
+  0x01119 lea rbx,[rip+0x1f24]
+  0x01120 xor r8d,r8d
+  0x01123 mov QWORD PTR [rsp+0x28],rax
+  0x01128 mov rax,QWORD PTR [rip+0xb399]
+  0x0112F mov r9,rbx
+  0x01132 mov dl,0x4
+  0x01134 mov rcx,rax
+  0x01137 mov QWORD PTR [rsp+0x20],rsi
+  0x0113C call QWORD PTR [rax+0x28]
+  0x01148 lea rax,[rsp+0x70]
+  0x0114D mov ebp,0x8
+  0x01152 mov r9,rbx
+  0x01155 mov QWORD PTR [rsp+0x28],rax
+  0x0115A mov rax,QWORD PTR [rip+0xb367]
+  0x01161 xor r8d,r8d
+  0x01164 mov dl,0x4
+  0x01166 mov rcx,rax
+  0x01169 mov QWORD PTR [rsp+0x20],rbp
+  0x0116E call QWORD PTR [rax+0x28]
+  0x01174 js 0x1232
+  0x0117A lea rax,[rsp+0x70]
+  0x0117F mov r9,rbx
+  0x01182 xor r8d,r8d
+  0x01185 mov QWORD PTR [rsp+0x28],rax
+  0x0118A mov rax,QWORD PTR [rip+0xb337]
+  0x01191 mov dl,0x2
+  0x01193 mov rcx,rax
+  0x01196 mov QWORD PTR [rsp+0x20],rsi
+  0x0119B call QWORD PTR [rax+0x28]
+  0x011A1 js 0x1232
+  0x011A7 lea rax,[rsp+0x70]
+  0x011AC mov r9,rbx
+  0x011AF xor r8d,r8d
+  0x011B2 mov QWORD PTR [rsp+0x28],rax
+  0x011B7 mov rax,QWORD PTR [rip+0xb30a]
+  0x011BE mov dl,0x2
+  0x011C0 mov rcx,rax
+  0x011C3 mov QWORD PTR [rsp+0x20],rbp
+  0x011C8 call QWORD PTR [rax+0x28]
+  0x011CE js 0x1232
+  0x011D0 lea rax,[rsp+0x70]
+  0x011D5 lea r9,[rip+0x1f00]
+  0x011DC xor r8d,r8d
+  0x011DF mov QWORD PTR [rsp+0x28],rax
+  0x011E4 mov rax,QWORD PTR [rip+0xb2dd]
+  0x011EB mov dl,0x4
+  0x011ED mov rcx,rax
+  0x011F0 mov QWORD PTR [rsp+0x20],0x2
+  0x011F9 call QWORD PTR [rax+0x28]
+
+Heuristic only: +0x28 indirect calls in modules with the HII DB GUID literal
+  The slot alone does not identify a protocol. The 18-instruction window
+  only reports stack immediates, missing values sourced from registers.
+  InitVproPolicy.efi: calls=1 immediates=-
+  LenovoBootMenuDxe.efi: calls=8 immediates=-
+  LenovoSecureErrorManagerDxe.efi: calls=1 immediates=-
+  LenovoSetupConfigDxe.efi: calls=0 immediates=-
+  LenovoSetupDateTimeDxe.efi: calls=0 immediates=-
+  LenovoSetupMainDxe.efi: calls=12 immediates=-
+  LenovoSetupRestartDxe.efi: calls=0 immediates=-
+  LenovoSetupSecurityDxe.efi: calls=34 immediates=-
+  LenovoStartupMenuDxe.efi: calls=2 immediates=-
+  MpCpu.efi: calls=9 immediates=0x43A1:0x9ffff
+  PlatformDxe.efi: calls=0 immediates=-
+  PlatformSetupAdvancedDxe.efi: calls=4 immediates=-
+  SystemBootManagerDxe.efi: calls=3 immediates=-
+  SystemDiagnosticSplashScreenDxe.efi: calls=35 immediates=-
+  SystemDiagnosticSummaryScreenDxe.efi: calls=6 immediates=-
+  SystemErrorLogDxe.efi: calls=0 immediates=-
+  SystemErrorMenuDxe.efi: calls=1 immediates=-
+  SystemFormBrowser2Dxe.efi: calls=56 immediates=0x4721:0x2
+  SystemFrameworkHiiDatabaseDxe.efi: calls=10 immediates=0x11F9:0x2
+  SystemGraphicsConsoleDxe.efi: calls=1 immediates=-
+  SystemHiiDatabaseDxe.efi: calls=0 immediates=-
+  SystemHiiImageDisplayDxe.efi: calls=0 immediates=-
+  SystemKeyDescDxe.efi: calls=0 immediates=-
+  SystemSetup2Dxe.efi: calls=2 immediates=-
+  SystemSmbiosDxe.efi: calls=1 immediates=-
+  SystemSmbiosEventLogDxe.efi: calls=0 immediates=-
+
+Existing VM report aggregates (no firmware execution)
+  passive: lists=12 forms_handles=6 files=0 not_called=12 forms_packages=0 hii_snapshot_guid_present=false
+  report SHA-256 d27e8364e1aaf5cccaf982129d5bb5e6e4dbc4a789df09f54d6ebc5178759166
+  ovmf-tcg-export: lists=12 forms_handles=6 files=12 not_called=0 forms_packages=7 hii_snapshot_guid_present=false
+  report SHA-256 dcb4218908f9fe2334e1fee305e8f6e69dbd34661755b16ac0f58df651b2892e

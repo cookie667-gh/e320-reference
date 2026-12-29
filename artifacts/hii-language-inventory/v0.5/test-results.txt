@@ -1,0 +1,59 @@
+E320 EFI Inspector · passive HII-Sprachinventur v0.5
+Vergleichsbasis: 83da336b103dc45d29eebd4930d966f67d0c37ed
+EDK II: edk2-stable202511, 46548b1adac82211d8d11da12dd914f41e7aa775
+Plattform: Linux x64 Host. Keine EFI- oder Firmwareausführung.
+
+Hosttests
+---------
+E320_EDK2=/pfad/zu/edk2 E320_ADVANCED_PE=/pfad/zu/PlatformSetupAdvancedDxe.efi \
+  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=efi/tools python3 -m unittest discover -s efi/tests -v
+
+8 HII-Parser-Tests bestanden, einschließlich des Original-PE-Abgleichs.
+8 Sprachinventur-Tests bestanden. Das native Fixtures-Programm durchläuft 33
+synthetische Fälle und prüft je Bericht genau einen Aufruf von LocateProtocol
+mit der nativen String-GUID, NULL-Registrierung und gültigem Ausgabeslot.
+GetLanguages und GetSecondaryLanguages prüfen Instanzzeiger und HII-Handle
+pro Aufruf sowie die Primärsprache bei Sekundärabfragen. Ein Bericht mit zwei
+erfolgreichen Listen verwendet dieselbe Instanz und zwei verschiedene HII-Handles.
+Fehler der ersten Liste lassen die zweite Liste weiterlaufen. Fehlendes ALL,
+fehlendes STRINGS, ein nicht bestätigter Filterstatus oder ein NULL-Handle
+unterdrücken die Methodenabfrage. Ein fehlender Publisher verhindert eine
+ansonsten gültige Sprachabfrage nicht. Ein fehlender Dienst, Suchfehler,
+NULL-Erfolgszeiger, unlesbarer Interface-Zeiger und nicht ausführbarer
+Methodenzeiger wurden ohne Sprachaufruf verarbeitet. Auch das leere Inventar
+behält den globalen Status. HandleProtocol und die drei ausgeschlossenen
+String-Slots sind Abbruchfallen und wurden in keinem Fall erreicht.
+
+Die bisherigen Fälle für Größenwiederholung beider Methoden, Wiederholungslimit,
+fehlerhafte Größen, ungültige Tags, Terminierung, Daten nach NUL, Codeanzahl,
+sekundäre Inkonsistenz und EFI_INVALID_LANGUAGE liefen weiter.
+
+CHROMIUM=/usr/bin/chromium node --test tests/offline-viewer.test.cjs
+14 Viewer-Browsertests bestanden.
+
+Statische Builds und Profiltrennung
+---------------------------------
+E320_KEEP_TEST_SYMBOLS=1 efi/tools/build.sh /pfad/zu/edk2 /pfad/zur/basis
+E320_KEEP_TEST_SYMBOLS=1 E320_BUILD_LANGUAGE_INVENTORY=1 \
+  efi/tools/build.sh /pfad/zu/edk2 /pfad/zur/ausgabe
+
+Basis aus dem oben genannten Commit bauen und die entsprechenden Dateien
+zwischen Basis und aktualisiertem Build mit cmp vergleichen.
+PASS: E320Inspector.efi und E320Inspector-OVMF.efi sind byteidentisch.
+PASS: E320Inspector-Languages.efi ist eine x64 PE32+ EFI-Anwendung.
+PASS: Präprozessierte Main.c, System.c, Hii.c und HiiLanguages.c für
+INSPECTOR_VM_EXPORT=0 mit INSPECTOR_HII_LANGUAGES=0 und =1 geprüft. Main.c
+initialisiert die globale Abfrage genau einmal. System.c und Hii.c verwenden
+für die String-GUID den gespeicherten Befund. Der Sprachcode verwendet keine
+Publisher-Protokollabfrage. Das Standardprofil enthält keine Sprachmethoden.
+PASS: Keine Aufrufe von GetString, NewString, SetString, ExportPackageLists,
+RegisterPackageNotify, InstallProtocolInterface, InstallMultipleProtocolInterfaces,
+SetVariable, RouteConfig, ExtractConfig oder SendForm im Sprachprofilpfad.
+PASS: Präprozessieren mit beiden Profilen aktiv wird per #error abgewiesen.
+PASS: In der symbolischen Builddatei zeigt GNU objdump den Aufruf des
+LocateProtocol-Slots +0x140 bei 0x489C mit String-GUID und NULL-Registrierung.
+Query verwendet ausschließlich die String-Slots +0x18 bei 0x0878 und +0x20
+bei 0x0897. Die Adressen beziehen sich auf die symbolische Datei dieses Builds.
+
+Keine E320-, OVMF- oder sonstigen UEFI-Laufzeittests in diesem Arbeitspaket.
+SHA256SUMS.txt bezieht sich auf Dateien im externen Build-Verzeichnis.

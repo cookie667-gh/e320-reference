@@ -1,0 +1,51 @@
+E320 EFI Inspector · production artifact validation · v0.1
+Source commit 9c052e96836961a63ee7c393d1afd30d91e1d031
+EDK II 46548b1adac82211d8d11da12dd914f41e7aa775 (edk2-stable202511)
+gcc (Debian 14.2.0-19) 14.2.0
+QEMU 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1), TCG/q35
+Debian OVMF 2025.02-8+deb13u1, OVMF_CODE_4M.fd / OVMF_VARS_4M.fd
+
+Build
+make -C BaseTools -j4
+build -a X64 -b RELEASE -t GCC -n 4 -p E320Inspector.dsc -D VM_EXPORT=0
+GenFw --zero -o E320Inspector.efi pre-strip.efi
+PASS RELEASE build and image sanitization
+
+Static audit and pristine USB medium
+PASS all eight Inspector C sources compiled from the requested tree
+PASS production flags VM_EXPORT=0 / INSPECTOR_VM_EXPORT=0, no fixture or export build
+PASS preprocessed production code: HII list/reverse + Lenovo metadata, variables read-only
+PASS no forbidden HII, Config Access, browser, update, protocol mutation or direct block-write method in production sources
+PASS linked code: unused SaveBinary, export and fixtures absent; no OUT/WRMSR/control-register write in sized text symbols
+PASS PE32+ 0x020B, AMD64 0x8664, EFI application subsystem 10; relocations present
+PASS GenFw --zero removed Debug Directory and local paths; code and relocation section bytes identical
+PASS final binary markers passive + lenovo_advanced; no VM/fixture markers or imports
+PASS MBR partition 0x0C at sector 2048, FAT32 127006 data clusters, sole file EFI/BOOT/BOOTX64.EFI
+PASS EFI extracted from the pristine USB image is byte-identical to the released file
+
+Fresh OVMF run 1 (personal VM variable-store copy and separate copy of the exact delivery image)
+PASS SetVariable, ResetSystem and UpdateCapsule entry watches armed
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS final key returned EFI_SUCCESS to the OVMF caller; zero watched runtime calls
+PASS OVMF variable store unchanged between save prompt and return
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS stock OVMF reports Lenovo Advanced protocol absent
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+Fresh OVMF run 2 (personal VM variable-store copy and separate copy of the exact delivery image)
+PASS SetVariable, ResetSystem and UpdateCapsule entry watches armed
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS final key returned EFI_SUCCESS to the OVMF caller; zero watched runtime calls
+PASS OVMF variable store unchanged between save prompt and return
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS stock OVMF reports Lenovo Advanced protocol absent
+PASS OVMF HII image associations: {'confirmed': 3, 'not-probed': 4, 'unavailable': 5} unique images 2
+PASS repeated HII inventory is identical
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+Regression
+PASS IFR host parser: 8/8, including extracted Lenovo Advanced package.
+PASS Offline viewer: 14/14, using the documented offline page-content fallback.
+PASS static Lenovo metadata evidence reproduced byte-for-byte.
+Physical ThinkPad E320: not used.

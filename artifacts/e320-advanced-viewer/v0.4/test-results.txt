@@ -1,0 +1,63 @@
+E320 Advanced Viewer v0.4 – Prüfprotokoll
+
+Basis
+  Feature-Branch auf 40f105d5f6b1a13757c5c9d900a5f4d9f3a5eb05 (v0.3).
+  Der Nutzer bestätigte früher den physischen Start von v0.2.
+  v0.4 wurde ausschließlich auf dem Host und unter OVMF geprüft.
+
+Host
+  Values.c + values-test.c und View.c + view-test.c, jeweils GCC 14.2.0 mit
+  -std=c11 -Wall -Wextra -Werror -fshort-wchar
+  -fsanitize=address,undefined -no-pie und EDK-II-Headern. Beide bestanden.
+  GetVariable-Fixtures: Größenprobe, Grenzen 21/735/4096, zu kurze oder zu
+  lange Variablen, Vergrößerung bei erstem oder zweitem Lesen, instabile
+  Größe, Fehlerstatus, unvollständiges Schreiben in den Puffer, abweichende
+  Attribute und abweichender Inhalt, sowie ein Byte außerhalb der Kapazität
+  als Wächter. Bestehende SMBIOS- und Dekodierungstests bestanden.
+  UI-Fixtures: ID-basierter Wechsel zweier gleichnamiger Formulare, Rückweg
+  mit erhaltener Auswahl, Leerliste und Seitengrenzen, Farbwechsel mit
+  Wiederherstellung, fehlendes SetAttribute und EFI_UNSUPPORTED, eindeutige,
+  fehlende und doppelte Werte sowie Konflikt mit einer versteckten Option.
+
+  python3 -m unittest discover -s efi/AdvancedViewer -p 'test_*.py' -v
+  5 Katalogtests bestanden. Nachweise für konstante wahre und falsche
+  Ausdrücke, dynamische und ungültige Ausdrücke, überlappende und
+  verschachtelte Bereiche, ausgeblendete Einzeloption ohne Entfernen der
+  Frage, leere Labels, Eltern- und Form-ID sowie reproduzierbaren Katalog.
+  35 Formulare, 398 Fragen, 20 Statements und 895 sichtbare Optionen.
+  Ausgeblendet wurden 21 Fragen und 5 Optionen. Die Formdiagnose behält
+  alle 648 Bedingungseinträge.
+
+  E320_EDK2="$EDK2" E320_ADVANCED_PE="$ADVANCED_PE" PYTHONPATH=efi/tools \
+    python3 -m unittest discover -s efi/tests -v
+  16 Tests bestanden, einschließlich des Advanced-PE-Fixtures.
+  CHROMIUM=/usr/bin/chromium node --test tests/offline-viewer.test.cjs
+  14 Tests bestanden. Chromium blockierte file:// in dieser Umgebung.
+  Dieselben HTML-Bytes wurden in about:blank geladen und per Dateidialog geprüft.
+
+Build und Medium
+  EDK II 46548b1adac82211d8d11da12dd914f41e7aa775; GCC 14.2.0; Linux x64.
+  Zwei RELEASE-Builds in getrennten Ausgabeordnern mit neu aufgebautem
+  Plattformverzeichnis erzeugten bytegleiche EFI-Dateien und Kataloge.
+  SHA-256 des generierten Katalogs:
+  275bab02c35164fe852f1674f7686e50e6e896ad675f0481023d7f5a0eb63efb
+  PE32+ x86-64, EFI-Application-Subsystem, leere PE-Importverzeichnisse.
+  64 MiB Image, gültige MBR-Signatur, FAT32-LBA-Partition ab LBA 2048.
+  BOOTX64.EFI aus dem Abbild per mcopy extrahiert und bytegleich verglichen.
+  Produktionsaufrufe und Profilprüfung statisch geprüft, siehe safety-audit.md.
+
+Virtuelle Prüfung
+  QEMU 10.0.13, Q35/TCG, x64-OVMF, ausgeliefertes USB-Abbild schreibgeschützt,
+  kein Netzwerk, temporärer OVMF-Variablenspeicher pro Lauf.
+  1. Katalogmodus: Übersicht, Eintragsliste ohne IFR-Diagnosen, Detailseite,
+     Formbedingungen, HDD 0x000F und Untermenü 0x0037, Esc zurück zur
+     aufrufenden Detailseite, dann Liste mit erhaltener Auswahl. Bild ab/auf
+     bewegte die Auswahl in der 49-zeiligen Liste vor und zurück.
+  2. Künstliches SMBIOS 8NET37WW (1.21) und Setup mit 735 Byte: Wert 5 in
+     der Liste, Option »Français« in der Detailansicht eindeutig markiert.
+  3. Dasselbe Profil und Setup mit 734 Byte: unavailable, ohne Markierung.
+  4. Reguläre synthetische Größe mit Rohwert 42: Rohwert angezeigt, Hinweis
+     auf fehlende sichtbare Zuordnung, ohne Markierung.
+  5. Künstliches SMBIOS 8NET37WW (1.22): Katalogmodus trotz Testvariablen.
+  Die temporären Variablenspeicher blieben während der beobachteten
+  Bedienung bytegleich. Kein physischer E320-Test.

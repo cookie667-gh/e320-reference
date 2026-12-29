@@ -1,0 +1,11 @@
+# ThinkPad Edge E320 · Firmwarepfade v0.1
+
+Statische Nachprüfung der lokal vorhandenen Lenovo-Artefakte für **8NET37WW v1.21**. Die Modul-GUIDs, Quellprüfsummen, Adressräume und unabhängigen Prüfungen sind gemeinsam dokumentiert. [Belegregister](evidence.md) · [SHA-256 der Berichte](SHA256SUMS.txt)
+
+| Arbeitspaket | Gesichert | Plausibel oder offen |
+| --- | --- | --- |
+| **A · Advanced-Menü** | Der Lenovo-Browser baut die Reiterleiste aus privaten Metadatenprotokollen. Die Standardliste enthält Advanced nicht. Die FormSet-Verarbeitung benutzt die ursprünglichen Handles und kann Advanced einschließlich Config Access bereits vor einer Anzeige einlesen. `ExtractConfig` erreicht dabei einen `SetVariable`-Zweig. | Eine aktive alternative Liste könnte den Reiter binden. Ob diese Liste zur Setup-Phase existiert, welche Benachrichtigungen bereitstehen und ob Advanced sichtbar angezeigt wird, bleibt offen. Der Offline-Viewer liefert die belegte Formularstruktur. [Anzeigeweg](advanced-menu.md) |
+| **B · WLAN-Whitelist** | Das E320 besitzt fünf exakt verglichene PCI-Tupel. Keines enthält `8086:08B1` oder `8086:08B2`. Das E325 hat mit derselben FFS-GUID eine andere Regelmenge. | Beide 7260-Geräte-IDs sind im lokalen Katalog mit mehreren AC- und N-Subsystemen belegt. Die tatsächliche Kombination, FRU und USB-Topologie eines bestimmten 7260HMW-Exemplars fehlen. [Whitelist und ID-Tabelle](wlan-whitelist.md) |
+| **C · Capsule und Recovery** | `0x20` erreicht eine implementierte Suche nach `BIOS.cap` auf FAT bzw. ISO9660. `0x12` ist der getrennte speicherbasierte Update-Modus. Belegte HOBs können zu FV-Verarbeitung und DXE-Dispatch führen. Das mitgelieferte `FvRecovery.fd` ist ein WinFlash-Host-FV. | Eine akzeptierte E320-Recovery-Datei, die vollständige Verarbeitung bis zur Wiederherstellung und ein Rückfallweg bei ausgefallenem frühem Code sind unbelegt. [PEI- und DXE-Kette](capsule-recovery.md) |
+
+16 Hosttests und 14 Offline-Viewer-Tests bestanden. Ergänzend wurden 86 Instruktionsstellen sowie Original-PE-Sektionen, Tabellen und GUIDs kontrolliert. Firmware, Hardware und UEFI-VM wurden für diese Untersuchung nicht gestartet. Veröffentlicht sind Textbelege und deren Prüfsummen.

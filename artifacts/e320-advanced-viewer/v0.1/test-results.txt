@@ -1,0 +1,47 @@
+E320 Advanced Viewer v0.1 – Prüfprotokoll
+
+Host
+  python3 -m unittest discover -s efi/AdvancedViewer -p 'test_*.py' -v
+  2 Katalogtests bestanden. Abdeckung: reproduzierbare Ausgabe, Bestand und
+  Reihenfolge, verschachtelte Bedingungen, fehlende Optionen, unbekannte
+  Elementtypen, fehlerhafte Feldoffsets und Formularreferenzen.
+
+  cc -std=c11 -Wall -Wextra -Werror -fshort-wchar \
+    -I "$EDK2/MdePkg/Include" -I "$EDK2/MdePkg/Include/X64" \
+    efi/AdvancedViewer/Values.c efi/AdvancedViewer/values-test.c -o "$OUT/values-test"
+  "$OUT/values-test"
+  Bestanden. Abdeckung: 1/2/4 Byte, Bitextraktion, Überlauf, ungültige Breiten,
+  falsche Firmwarekennung, fehlende, zu kurze oder zu lange Variablen sowie
+  inkonsistente Größe, Attribute oder Inhalte beim zweiten Lesevorgang.
+
+  python3 -m unittest discover -s efi/tests -v
+  16 Tests bestanden.
+  node --test tests/offline-viewer.test.cjs
+  14 Tests bestanden. Chromium blockierte file:// in dieser Umgebung.
+  Dieselben HTML-Bytes wurden in about:blank geladen und per Dateidialog geprüft.
+
+Build und Medium
+  EDK II 46548b1adac82211d8d11da12dd914f41e7aa775; GCC 14.2.0; Linux x64.
+  Vergleich zweier RELEASE-Builds in getrennten Ausgabeordnern mit cmp:
+  Katalog und EFI-Programm bytegleich. Katalog SHA-256:
+  8eced98d437079c992e0bd840ba7f70fd1ae2766f8d2b6cf7ef8abc92469a17f
+  PE32+ x86-64, EFI-Application-Subsystem, leere Importtabelle.
+  64 MiB Image, gültige MBR-Signatur, FAT32-LBA-Partition ab LBA 2048.
+  BOOTX64.EFI aus dem Abbild per mcopy extrahiert und bytegleich verglichen.
+  Produktionsaufrufe und Linkartefakt geprüft, siehe safety-audit.md.
+
+Virtuelle Prüfung
+  QEMU 10.0.13, Q35/TCG, x64-OVMF, USB-Medium schreibgeschützt,
+  kein Netzwerk, getrennte temporäre Kopie des OVMF-Variablenspeichers pro Lauf.
+  OVMF_CODE_4M.fd SHA-256:
+  624e06de18b4fa535e90db7160d00d3d07d206422b89999bf1e27d920264e4e0
+  1. Standard-OVMF: erwartete Warnung, Startformular und erste Frage sichtbar,
+     kein Gerätewert, Bedingungsansicht erreichbar.
+  2. Künstlicher SMBIOS-Typ 0 „8NET37WW (1.21)“ und synthetische
+     Setup-/System-Variablen: Profil bestätigt. Bei »Select Language« an
+     Setup +0x02CC erschien der gesetzte Testwert 42 (0x2A).
+     Die Bedingungsansicht zeigte SUPPRESS_IF ohne Auswertung.
+  In beiden Läufen blieb der virtuelle Variablenspeicher zwischen
+  Anzeige der Formularübersicht und Abschluss der beobachteten Prüfung bytegleich.
+  Die synthetische OVMF-Variable und die temporären VM-Images werden nicht ausgeliefert.
+  Keine Ausführung auf dem E320 und keine Aussage zu internen Lenovo-Diensten.

@@ -1,0 +1,32 @@
+E320 EFI Inspector v0.2 · recorded test results
+QEMU 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1) · TCG / q35 / 256 MiB
+Debian OVMF 2025.02-8+deb13u1
+EDK II 46548b1adac82211d8d11da12dd914f41e7aa775
+gcc (Debian 14.2.0-19) 14.2.0
+NASM version 2.16.03
+
+624e06de18b4fa535e90db7160d00d3d07d206422b89999bf1e27d920264e4e0  OVMF_CODE_4M.fd
+5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e  OVMF_VARS_4M.fd
+
+pass-1
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+pass-2
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS repeated HII inventory is identical
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+fat16
+PASS reached HII ListPackageLists callsite; OVMF ExportPackageLists entry watch armed
+PASS passive report completed with zero hits at OVMF ExportPackageLists
+PASS passive PCI 5 ACPI 7 SMBIOS 8 NVRAM 25 HII lists 12 raw captures 0
+
+non-usb
+PASS non-USB boot rejected without a report directory
+
+Host IFR parser: 8/8; includes existing E320 Advanced data against reference dataset.
+Offline viewer: 14/14 Chromium tests; offline page-content path after file:// policy block.
+Only the passive EFI was booted. No E320 hardware was used.

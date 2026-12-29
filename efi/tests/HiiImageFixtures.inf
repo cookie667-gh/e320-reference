@@ -1,0 +1,36 @@
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = HiiImageFixtures
+  FILE_GUID = 2041A46C-077B-4A77-9066-09F591E8431A
+  MODULE_TYPE = UEFI_APPLICATION
+  ENTRY_POINT = UefiMain
+
+[Sources]
+  HiiImageFixtures.c
+  HiiAdvancedFixtures.c
+  ../HiiAdvanced.c
+  ../HiiAdvanced.h
+  ../Output.c
+  ../HiiImage.h
+  ../HiiImage.c
+  ../Memory.c
+  ../Inspector.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DevicePathLib
+  MemoryAllocationLib
+  PrintLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+
+[Protocols]
+  gEfiLoadedImageProtocolGuid
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
